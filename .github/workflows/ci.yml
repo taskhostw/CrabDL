@@ -1,0 +1,96 @@
+name: "CI: Quality & Test Gate"
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-and-version:
+    name: Frontend Typecheck, Vitest & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript Strict Check
+        run: npm run typecheck
+
+      - name: Vitest Unit Tests
+        run: npm test
+
+      - name: Production Frontend Build
+        run: npm run build
+
+      - name: Verify Extension JS Syntax
+        run: |
+          node --check browser-extension/shared/protocol.js
+          node --check browser-extension/shared/widget-core.js
+          node --check browser-extension/background/service-worker.js
+          node --check browser-extension/content/floating-injector.js
+          node --check browser-extension/popup/popup.js
+
+      - name: Verify 4-Way Version Sync
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          TAURI=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          CARGO=$(grep -m1 '^version' src-tauri/Cargo.toml | sed -E 's/version = "([^"]+)"/\1/')
+          EXT=$(node -p "require('./browser-extension/manifest.json').version")
+          echo "package.json=$PKG tauri.conf.json=$TAURI Cargo.toml=$CARGO extension=$EXT"
+          if [ "$PKG" != "$TAURI" ] || [ "$PKG" != "$CARGO" ] || [ "$PKG" != "$EXT" ]; then
+            echo "::error::Version mismatch across manifests!"
+            exit 1
+          fi
+
+  rust-tests:
+    name: Rust Unit Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux Tauri system deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust Cargo Cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Ensure placeholder externalBin files exist for test compilation
+        shell: bash
+        run: |
+          mkdir -p src-tauri/binaries
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            touch src-tauri/binaries/yt-dlp-x86_64-pc-windows-msvc.exe
+            touch src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe
+          else
+            touch src-tauri/binaries/yt-dlp-x86_64-unknown-linux-gnu
+            touch src-tauri/binaries/ffmpeg-x86_64-unknown-linux-gnu
+            chmod +x src-tauri/binaries/*
+          fi
+
+      - name: Run Rust Unit Tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CrabDL</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div id="app" class="shell theme-default">
+      <!-- Açılış Yükleme Ekranı (eklenti hazır olana kadar transparan yengeç maskotu) -->
+      <div id="boot-splash" class="boot-splash" role="status" aria-live="polite">
+        <div class="boot-glow" aria-hidden="true"></div>
+        <img src="../icons/mascot.png" alt="CrabDL" class="boot-mascot" />
+        <div class="boot-title">CrabDL</div>
+        <div class="boot-bar"><span class="boot-bar-fill"></span></div>
+        <div class="boot-sub">Bağlantı hazırlanıyor...</div>
+      </div>
+
+      <!-- Üst Başlık -->
+      <header class="topbar">
+        <div class="brand">
+          <img src="../icons/mascot.png" alt="CrabDL" class="brand-icon" />
+          <div>
+            <div class="brand-title">CrabDL</div>
+            <div id="conn-pill" class="conn-pill offline">
+              <span class="dot"></span>
+              <span id="conn-text">Bağlanıyor...</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-focus-app" class="icon-btn" title="CrabDL masaüstü uygulamasını öne getir">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+        </button>
+      </header>
+
+      <!-- Sekme Navigasyonu -->
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="page">Bu Sayfa</button>
+        <button class="tab" data-tab="queue">
+          Kuyruk <span id="badge-queue" class="tab-badge hidden">0</span>
+        </button>
+        <button class="tab" data-tab="basket">
+          Sepet <span id="badge-basket" class="tab-badge green hidden">0</span>
+        </button>
+        <button class="tab" data-tab="settings">Ayarlar</button>
+      </nav>
+
+      <!-- Bildirim Şeridi -->
+      <div id="flash-bar" class="flash hidden"></div>
+
+      <!-- Ana İçerik -->
+      <main id="content" class="content"></main>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

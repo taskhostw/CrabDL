@@ -1,0 +1,227 @@
+name: Release & Patch Pipeline
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      mandatory:
+        description: "Mark patch as mandatory in version.json"
+        type: boolean
+        default: false
+      notes:
+        description: "Short release notes for version.json"
+        type: string
+        default: "Yeni surum: iyilestirmeler ve hata duzeltmeleri."
+      publish_release:
+        description: "Also publish/update GitHub Release for current version"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  pre-release-gate:
+    name: Pre-Release Quality Gate
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      - name: Verify Extension JS Syntax
+        run: |
+          node --check browser-extension/shared/protocol.js
+          node --check browser-extension/shared/widget-core.js
+          node --check browser-extension/background/service-worker.js
+          node --check browser-extension/content/floating-injector.js
+          node --check browser-extension/popup/popup.js
+
+      - name: Validate 4-Way Version Consistency & Tag Match
+        id: ver
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          TAURI=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          CARGO=$(grep -m1 '^version' src-tauri/Cargo.toml | sed -E 's/version = "([^"]+)"/\1/')
+          EXT=$(node -p "require('./browser-extension/manifest.json').version")
+          echo "package=$PKG tauri=$TAURI cargo=$CARGO extension=$EXT"
+          if [ "$PKG" != "$TAURI" ] || [ "$PKG" != "$CARGO" ] || [ "$PKG" != "$EXT" ]; then
+            echo "::error::Version mismatch: package=$PKG tauri=$TAURI cargo=$CARGO extension=$EXT"
+            exit 1
+          fi
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG_VER="${GITHUB_REF_NAME#v}"
+            if [ "$TAG_VER" != "$PKG" ]; then
+              echo "::error::Tag v$TAG_VER does not match manifest version $PKG"
+              exit 1
+            fi
+          fi
+          echo "version=$PKG" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    name: Build Windows x64 Setup (NSIS + MSI + Extension)
+    needs: pre-release-gate
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Fetch Official yt-dlp & FFmpeg Windows Binaries (SHA-256 Verified)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path src-tauri/binaries | Out-Null
+
+          Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" `
+            -OutFile "src-tauri/binaries/yt-dlp-x86_64-pc-windows-msvc.exe"
+          Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS" `
+            -OutFile "$env:TEMP/yt-dlp-sums.txt"
+          $ytLine = Get-Content "$env:TEMP/yt-dlp-sums.txt" | Where-Object { $_ -match '\s\*?yt-dlp\.exe$' } | Select-Object -First 1
+          if (-not $ytLine) { throw "yt-dlp SHA2-256SUMS icinde yt-dlp.exe satiri bulunamadi." }
+          $ytExpected = ($ytLine -split '\s+')[0].ToLowerInvariant()
+          $ytActual = (Get-FileHash "src-tauri/binaries/yt-dlp-x86_64-pc-windows-msvc.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($ytExpected -ne $ytActual) { throw "yt-dlp SHA-256 uyusmazligi: beklenen $ytExpected, bulunan $ytActual" }
+
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" `
+            -OutFile "$env:TEMP/ffmpeg.zip"
+          $ffExpected = (Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256").Content.ToString().Trim().Split()[0].ToLowerInvariant()
+          $ffActual = (Get-FileHash "$env:TEMP/ffmpeg.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($ffExpected -ne $ffActual) { throw "FFmpeg SHA-256 uyusmazligi: beklenen $ffExpected, bulunan $ffActual" }
+          Expand-Archive -Path "$env:TEMP/ffmpeg.zip" -DestinationPath "$env:TEMP/ffmpeg" -Force
+          $ffmpegExe = Get-ChildItem -Path "$env:TEMP/ffmpeg" -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1
+          Copy-Item -Path $ffmpegExe.FullName -Destination "src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe" -Force
+
+      - name: Run Rust Unit Tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build Tauri Release Setup (NSIS + MSI)
+        run: npm run tauri build
+
+      - name: Package Setup, Extension ZIP, version.json & SHA256SUMS
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ needs.pre-release-gate.outputs.version }}
+          RELEASE_REPO: ${{ github.repository }}
+          RELEASE_NOTES: "${{ inputs.notes || 'Yeni sürüm: iyileştirmeler ve hata düzeltmeleri.' }}"
+          RELEASE_MANDATORY: ${{ inputs.mandatory || 'false' }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = $env:RELEASE_VERSION
+          $repo = $env:RELEASE_REPO
+          $notes = $env:RELEASE_NOTES
+          $mandatory = [System.Convert]::ToBoolean($env:RELEASE_MANDATORY)
+
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+
+          # 1. NSIS (.exe) ve MSI (.msi) kurulum paketlerini kopyala
+          Get-ChildItem -Path "src-tauri/target/release/bundle" -Recurse -Include *.exe,*.msi | ForEach-Object {
+            Copy-Item $_.FullName -Destination "release-assets/" -Force
+          }
+
+          # 2. Tarayici eklentisini (Chrome/Edge/Brave/Opera/Firefox MV3) temiz ZIP olarak paketle
+          $extStage = Join-Path $env:TEMP "crabdl-ext-stage"
+          if (Test-Path $extStage) { Remove-Item $extStage -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $extStage | Out-Null
+          foreach ($entry in @("manifest.json", "README.md", "background", "content", "icons", "popup", "shared")) {
+            $src = Join-Path "browser-extension" $entry
+            if (Test-Path $src) {
+              Copy-Item -Path $src -Destination (Join-Path $extStage $entry) -Recurse -Force
+            }
+          }
+          $extZip = "release-assets/CrabDL-extension-v$version.zip"
+          Compress-Archive -Path "$extStage\*" -DestinationPath $extZip -Force
+
+          # 3. SHA-256 dogrulamali version.json manifesti uret (NSIS setup oncelikli)
+          $manifestArgs = @{
+            Version = $version
+            Repo    = $repo
+            Notes   = $notes
+            OutFile = "release-assets/version.json"
+          }
+          if ($mandatory) { $manifestArgs.Mandatory = $true }
+          & ./scripts/generate-manifest.ps1 @manifestArgs
+
+          # 4. Tum surum dosyalari icin SHA256SUMS.txt uret
+          $sumLines = Get-ChildItem -Path "release-assets" -File |
+            Where-Object { $_.Name -ne "SHA256SUMS.txt" } |
+            Sort-Object Name |
+            ForEach-Object {
+              $h = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              "$h  $($_.Name)"
+            }
+          $sumLines | Set-Content -Path "release-assets/SHA256SUMS.txt" -Encoding UTF8
+
+          Write-Host "=== Hazirlanan Surum Dosyalari ===" -ForegroundColor Green
+          Get-ChildItem -Path "release-assets" | Format-Table Name, Length -AutoSize
+
+      - name: Upload Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-assets
+          path: release-assets/*
+
+  publish-release:
+    name: Publish GitHub Release & version.json
+    needs: [pre-release-gate, build-windows]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
+    steps:
+      - name: Download Built Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-release-assets
+          path: dist-release
+
+      - name: Prepare Release Body
+        id: body
+        env:
+          VER: ${{ needs.pre-release-gate.outputs.version }}
+        run: |
+          TAG="v${VER}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          cat <<EOF > release-body.md
+          ## CrabDL ${TAG}
+
+          ### İndirme ve Kurulum (Windows x64)
+          - **Önerilen Kurulum Sihirbazı:** \`CrabDL_${VER}_x64-setup.exe\` (Türkçe/İngilizce arayüz, yönetici izni gerektirmez, gömülü \`yt-dlp\` ve \`FFmpeg\` ile tek tıkla hazırdır)
+          - **Kurumsal / MSI Paketi:** \`CrabDL_${VER}_x64_en-US.msi\`
+          - **Tarayıcı Eklentisi (Chrome, Edge, Brave, Opera, Firefox):** \`CrabDL-extension-v${VER}.zip\` dosyasını bir klasöre çıkarın ve \`chrome://extensions\` sayfasında Geliştirici Modu açıkken **Paketlenmemiş öğe yükle** ile seçin.
+
+          ### Güvenlik ve SmartScreen Notu
+          Tüm kurulum dosyaları bu depodaki kaynak koddan doğrudan GitHub Actions üzerinde derlenir; \`yt-dlp\` ve \`FFmpeg\` ikilileri derleme sırasında resmi SHA-256 özetleriyle doğrulanır.
+          Kod imzalama sertifikası bulunmayan ilk sürümlerde Windows SmartScreen uyarısı görürseniz **Ek bilgi -> Yine de çalıştır** adımıyla kurulumu tamamlayabilirsiniz. Dosya bütünlüğünü \`SHA256SUMS.txt\` ile doğrulayabilirsiniz.
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.body.outputs.tag }}
+          name: "CrabDL ${{ steps.body.outputs.tag }}"
+          body_path: release-body.md
+          generate_release_notes: true
+          files: dist-release/*

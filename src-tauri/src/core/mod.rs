@@ -1,0 +1,9 @@
+pub mod binaries;
+pub mod cookies;
+pub mod diagnostics;
+pub mod errors;
+pub mod naming;
+pub mod report_crypto;
+pub mod sanitizer;
+pub mod spotify;
+pub mod ytdlp;

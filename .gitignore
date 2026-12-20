@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+target/
+src-tauri/target/
+
+# Build output
+dist/
+release-assets/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+
+# Rust
+*.pdb
+*.d
+
+# Env & Local Artifacts
+.env
+.env.local
+*.log
+*.part
+*.ytdl
+ts_errors.txt
+
+# Generated release manifests (keep updates/version.example.json)
+updates/version.json
+
+# Bundled binaries (downloaded automatically in CI or placed locally per src-tauri/binaries/README.md)
+src-tauri/binaries/*.exe
+src-tauri/binaries/yt-dlp-*
+src-tauri/binaries/ffmpeg-*
+!src-tauri/binaries/README.md

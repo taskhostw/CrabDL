@@ -1,0 +1,22 @@
+{
+  "version": "0.3.1",
+  "pub_date": "2026-12-12T00:00:00Z",
+  "notes": "Hata düzeltmeleri, altyazı/proxy desteği ve performans yaması.",
+  "mandatory": false,
+  "sha256": "REPLACE_WITH_SHA256_OF_INSTALLER",
+  "download_url": "https://github.com/<OWNER>/<REPO>/releases/download/v0.3.1/Ultimate-Playlist-Downloader_0.3.1_x64_en-US.msi",
+  "platforms": {
+    "windows-x86_64": {
+      "url": "https://github.com/<OWNER>/<REPO>/releases/download/v0.3.1/Ultimate-Playlist-Downloader_0.3.1_x64_en-US.msi",
+      "sha256": "REPLACE_WITH_SHA256_OF_INSTALLER"
+    },
+    "darwin-aarch64": {
+      "url": "https://github.com/<OWNER>/<REPO>/releases/download/v0.3.1/Ultimate-Playlist-Downloader_0.3.1_aarch64.dmg",
+      "sha256": "REPLACE_WITH_SHA256_OF_DMG"
+    },
+    "linux-x86_64": {
+      "url": "https://github.com/<OWNER>/<REPO>/releases/download/v0.3.1/ultimate-playlist-downloader_0.3.1_amd64.AppImage",
+      "sha256": "REPLACE_WITH_SHA256_OF_APPIMAGE"
+    }
+  }
+}
