@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { useAppStore } from "@/store/appStore";
@@ -9,17 +9,29 @@ import { cn } from "@/lib/utils";
 import { UrlInput } from "@/components/download/UrlInput";
 import { PlaylistView } from "@/components/download/PlaylistView";
 import { QueuePanel } from "@/components/download/QueuePanel";
-import { HistoryView } from "@/components/history/HistoryView";
-import { TrimmerView } from "@/components/trimmer/TrimmerView";
-import { SettingsPanel } from "@/components/settings/SettingsPanel";
-import { FaqView } from "@/components/faq/FaqView";
-import { BugReportView } from "@/components/bugreport/BugReportView";
 import { ClipboardToast } from "@/components/common/ClipboardToast";
 import { BridgePairDialog } from "@/components/common/BridgePairDialog";
 import { Toaster } from "@/components/common/Toaster";
 import { EngineHealthBanner } from "@/components/common/EngineHealthBanner";
 import { SplashScreen, type SplashStage } from "@/components/common/SplashScreen";
 import { UpdateBanner } from "@/components/common/UpdateBanner";
+
+// İkincil görünümler yalnızca kullanıcı ilgili sekmeye geçtiğinde yüklenir (daha düşük başlangıç RAM'i).
+const HistoryView = lazy(() =>
+  import("@/components/history/HistoryView").then((m) => ({ default: m.HistoryView }))
+);
+const TrimmerView = lazy(() =>
+  import("@/components/trimmer/TrimmerView").then((m) => ({ default: m.TrimmerView }))
+);
+const SettingsPanel = lazy(() =>
+  import("@/components/settings/SettingsPanel").then((m) => ({ default: m.SettingsPanel }))
+);
+const FaqView = lazy(() =>
+  import("@/components/faq/FaqView").then((m) => ({ default: m.FaqView }))
+);
+const BugReportView = lazy(() =>
+  import("@/components/bugreport/BugReportView").then((m) => ({ default: m.BugReportView }))
+);
 import {
   analyzePlaylist,
   cancelDownload,
@@ -241,8 +253,12 @@ export function MainLayout() {
   }, [setSettings, setUpdateInfo, setEngineHealth, loadHistory]);
 
   const tasksMap = useDownloadStore((s) => s.tasks);
+  const lastBridgeStructureRef = useRef<string>("");
+  const lastBridgeSyncAtRef = useRef<number>(0);
+  const bridgeSyncTimerRef = useRef<number | undefined>(undefined);
 
-  // Kuyruk görev özetini tarayıcı eklentisi köprüsüne senkronize et
+  // Kuyruk görev özetini tarayıcı eklentisi köprüsüne senkronize et:
+  // Görev sayısı veya durum değiştiğinde anında, yalnızca yüzde güncellemelerinde 250ms birleştirerek gönderir.
   useEffect(() => {
     const snapshots = Array.from(tasksMap.values()).map((t) => ({
       id: t.id,
@@ -257,7 +273,36 @@ export function MainLayout() {
       output_path: t.output_path,
       error_message: t.error_message ?? null,
     }));
-    syncBridgeTasks(snapshots).catch(() => undefined);
+
+    const structureKey = snapshots.map((s) => `${s.id}:${s.status}`).join("|");
+    const now = Date.now();
+    const elapsed = now - lastBridgeSyncAtRef.current;
+
+    const flush = () => {
+      if (bridgeSyncTimerRef.current !== undefined) {
+        window.clearTimeout(bridgeSyncTimerRef.current);
+        bridgeSyncTimerRef.current = undefined;
+      }
+      lastBridgeStructureRef.current = structureKey;
+      lastBridgeSyncAtRef.current = Date.now();
+      syncBridgeTasks(snapshots).catch(() => undefined);
+    };
+
+    if (structureKey !== lastBridgeStructureRef.current || elapsed >= 250) {
+      flush();
+    } else {
+      if (bridgeSyncTimerRef.current !== undefined) {
+        window.clearTimeout(bridgeSyncTimerRef.current);
+      }
+      bridgeSyncTimerRef.current = window.setTimeout(flush, 250 - elapsed);
+    }
+
+    return () => {
+      if (bridgeSyncTimerRef.current !== undefined) {
+        window.clearTimeout(bridgeSyncTimerRef.current);
+        bridgeSyncTimerRef.current = undefined;
+      }
+    };
   }, [tasksMap]);
 
   // Backend indirme ve tarayıcı köprüsü event listener'ları
@@ -563,11 +608,15 @@ export function MainLayout() {
         <main className="workspace-canvas flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
           <div className="mx-auto w-full max-w-5xl">
             {currentView === "download" && <DownloadView />}
-            {currentView === "history" && <HistoryView />}
-            {currentView === "trimmer" && <TrimmerView />}
-            {currentView === "settings" && <SettingsPanel />}
-            {currentView === "faq" && <FaqView />}
-            {currentView === "bugreport" && <BugReportView />}
+            {currentView !== "download" && (
+              <Suspense fallback={null}>
+                {currentView === "history" && <HistoryView />}
+                {currentView === "trimmer" && <TrimmerView />}
+                {currentView === "settings" && <SettingsPanel />}
+                {currentView === "faq" && <FaqView />}
+                {currentView === "bugreport" && <BugReportView />}
+              </Suspense>
+            )}
           </div>
         </main>
       </div>

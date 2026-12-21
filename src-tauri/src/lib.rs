@@ -59,14 +59,7 @@ pub fn run() {
                 settings_path: std::sync::Mutex::new(settings_path),
                 history: std::sync::Mutex::new(history),
                 history_path: std::sync::Mutex::new(history_path),
-                active_downloads: std::sync::Mutex::new(std::collections::HashMap::new()),
-                active_trims: std::sync::Mutex::new(std::collections::HashMap::new()),
-                task_snapshots: std::sync::Mutex::new(Vec::new()),
-                recent_logs: std::sync::Mutex::new(std::collections::VecDeque::new()),
-                pairing: std::sync::Mutex::new(bridge::pairing::PairingRegistry::default()),
-                frontend_ready: std::sync::atomic::AtomicBool::new(false),
-                pending_ui_events: std::sync::Mutex::new(Vec::new()),
-                hidden_since: std::sync::Mutex::new(None),
+                ..state::AppState::default()
             };
 
             if let Some(crash) = previous_crash {
@@ -115,6 +108,12 @@ pub fn run() {
                 if hidden_start {
                     system::hide_main_window(&handle);
                 }
+            } else {
+                // Penceresiz tepsi açılışında kullanılmayan başlangıç sayfalarını işletim sistemine bırak
+                tauri::async_runtime::spawn(async {
+                    tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                    system::trim_process_working_set();
+                });
             }
             system::spawn_ram_saver(handle.clone());
 

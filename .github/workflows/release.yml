@@ -229,7 +229,7 @@ jobs:
           ### İndirme ve Kurulum (Windows x64)
           - **Önerilen Kurulum Sihirbazı:** \`CrabDL_${VER}_x64-setup.exe\` (sabit bağlantı: \`CrabDL-setup-x64.exe\`; Türkçe/İngilizce arayüz ve lisans sözleşmesi, kurulum sırasında **Yalnızca benim için** veya **Tüm kullanıcılar için / Program Files** seçilebilir, gömülü \`yt-dlp\`, \`FFmpeg\` ve tarayıcı eklentisiyle tek tıkla hazırdır)
           - **Kurumsal / MSI Paketi:** \`CrabDL_${VER}_x64_en-US.msi\`
-          - **Tarayıcı Eklentisi:** Uygulama içinde **Ayarlar > Tarayıcı ve Ağ > Eklenti klasörünü aç** düğmesiyle doğrudan kurabilirsiniz; ayrıca mağaza veya manuel kurulum için \`CrabDL-extension-chromium-v${VER}.zip\` (Chrome/Edge/Brave/Opera) ve \`CrabDL-extension-v${VER}.zip\` (Firefox/Evrensel) paketleri sunulur.
+          - **Tarayıcı Eklentisi:** Chrome, Edge, Brave, Opera ve Vivaldi için [Chrome Web Store](https://chromewebstore.google.com/detail/crabdl/gjhidljncfmnhgbpihjbdedhckpndaep) üzerinden tek tıkla kurabilirsiniz. Firefox veya çevrimdışı kurulum için uygulama içinde **Ayarlar > Tarayıcı ve Ağ > Eklenti klasörünü aç** düğmesi ya da \`CrabDL-extension-v${VER}.zip\` / \`CrabDL-extension-chromium-v${VER}.zip\` paketleri sunulur.
 
           ### Güvenlik ve SmartScreen Notu
           Tüm kurulum dosyaları bu depodaki kaynak koddan doğrudan GitHub Actions üzerinde derlenir; \`yt-dlp\` ve \`FFmpeg\` ikilileri derleme sırasında resmi SHA-256 özetleriyle doğrulanır.

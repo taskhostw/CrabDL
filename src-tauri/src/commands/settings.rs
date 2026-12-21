@@ -79,6 +79,7 @@ pub fn persist_settings(state: &AppState, settings: Settings) -> Result<Settings
         let _ = fs::remove_file(&tmp_path);
     }
 
+    state.notify_settings_changed();
     Ok(normalized)
 }
 

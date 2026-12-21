@@ -57,8 +57,11 @@ Update-FileText -Path "src/components/settings/SettingsPanel.tsx" `
     -Pattern 'CrabDL v\d+\.\d+\.\d+' `
     -Replacement "CrabDL v$Version"
 
-# 6. Kenar çubuğu ve Hata Bildirimi ekranındaki sürüm etiketleri
+# 6. Kenar çubuğu, açılış ekranı ve Hata Bildirimi ekranındaki sürüm etiketleri
 Update-FileText -Path "src/components/layout/Sidebar.tsx" `
+    -Pattern '(?m)^(\s+)v\d+\.\d+\.\d+\s*$' `
+    -Replacement "`${1}v$Version"
+Update-FileText -Path "src/components/common/SplashScreen.tsx" `
     -Pattern '(?m)^(\s+)v\d+\.\d+\.\d+\s*$' `
     -Replacement "`${1}v$Version"
 Update-FileText -Path "src/components/bugreport/BugReportView.tsx" `

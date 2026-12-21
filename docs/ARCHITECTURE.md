@@ -1,4 +1,4 @@
-# Sistem Mimarisi ve Dosya Sahiplik Haritası (v0.3.5)
+# Sistem Mimarisi ve Dosya Sahiplik Haritası (v0.3.6)
 
 Bu belge, **CrabDL** projesinde hangi bileşenin nereden geldiğini, katmanlar arası veri akışını, tüm Tauri IPC sözleşmelerini ve tarayıcı eklentisi köprü protokolünü tek kaynak olarak belgeler.
 
@@ -84,7 +84,7 @@ flowchart TB
 | Yol | Sorumluluk | Not |
 |---|---|---|
 | `src-tauri/src/lib.rs` | Uygulama kurulumu, yönetilen motor dizini kaydı, ayar/geçmiş yükleme, pano ve köprü sunucuları, 30 komut kaydı | Giriş noktası |
-| `src-tauri/src/system.rs` | Sistem tepsisi (aç/çık menüsü, canlı indirme sayısı tooltip'i), Windows ile başlatma (`--autostart`), tek örnek, küçültünce (`minimize_to_tray`) ve kapatınca (`close_to_tray`) tepsiye gizleme, RAM tasarrufu (gizli ve boşta pencere 45 sn sonra yok edilir, kuyruk boş değilse korunur), pencere yeniden oluşturma ve `deliver_ui_event` ile olay kuyruğu | Yaşam döngüsü |
+| `src-tauri/src/system.rs` | Sistem tepsisi (aç/çık menüsü, canlı indirme sayısı tooltip'i), Windows ile başlatma (`--autostart`), tek örnek, küçültünce (`minimize_to_tray`) ve kapatınca (`close_to_tray`) tepsiye gizleme, olay tabanlı RAM tasarrufu (gizli ve boşta pencere 20 sn sonra yok edilir ve Windows çalışma kümesi kırpılır, kuyruk boş değilse korunur), yalın WebView2 bayrakları, pencere yeniden oluşturma ve `deliver_ui_event` ile olay kuyruğu | Yaşam döngüsü |
 | `src-tauri/src/state.rs` | `AppState`, `Settings` (şema v8 + v1..v7 migrasyon), `HistoryEntry`, `BridgeTaskSnapshot`, `recent_logs` | Merkezi durum |
 | `src-tauri/src/core/binaries.rs` | Yazılabilir motor çözümü (`Managed > Bundled > DevBinaries > SystemPath`), `ensure_writable_copy`, `CREATE_NO_WINDOW` | Sıfır bağımlılık |
 | `src-tauri/src/core/naming.rs` | Dosya adlandırma motoru: `{index} - {artist} - {track}` şablonları, `/` ile klasör, `a\|b` yedek alan, `:upper`/`:ascii`/`:40` biçimleri, boş alan ayraç temizliği, `%` kaçışı, yol uzunluğu bütçesi (Windows 260), oturum içi benzersizlik kaydı (`reserve_unique`) | İndirme, önizleme |

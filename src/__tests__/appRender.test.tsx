@@ -101,6 +101,7 @@ describe("App UI Render Smoke Testleri (Zustand v5 & Tüm Sekmeler)", () => {
       React.createElement(SettingsPanel, { initialTab: "bridge" })
     );
     expect(bridgeHtml).toContain("Tarayıcı Eklentisini Kur");
+    expect(bridgeHtml).toContain("Chrome Web Store");
     expect(bridgeHtml).toContain("Eklenti klasörünü aç");
     expect(bridgeHtml).toContain("Tarayıcı Eklentisi Bağlantısı");
     expect(bridgeHtml).toContain("Ağ ve Hız Sınırı");

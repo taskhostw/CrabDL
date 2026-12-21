@@ -18,10 +18,15 @@ YouTube, YouTube Music ve Spotify için Shadow DOM izoleli, modern ve çift yön
 
 ## Kurulum
 
-### Chrome / Edge / Brave / Opera / Vivaldi
-1. Tarayıcı adres çubuğuna `chrome://extensions` (Edge için `edge://extensions`) yazın.
-2. Sağ üstten **Geliştirici Modu (Developer Mode)** seçeneğini açın.
-3. **Paketlenmemiş öğe yükle (Load unpacked)** butonuna tıklayın ve bu projenin `browser-extension` klasörünü seçin.
+### Chrome Web Store (Önerilen: Chrome / Edge / Brave / Opera / Vivaldi)
+1. [CrabDL Chrome Web Store](https://chromewebstore.google.com/detail/crabdl/gjhidljncfmnhgbpihjbdedhckpndaep) sayfasını açın.
+2. **Chrome'a Ekle** düğmesine tıklayın ve kurulumu onaylayın.
+
+### Manuel / Çevrimdışı Kurulum (Chromium)
+1. CrabDL uygulamasında **Ayarlar > Tarayıcı ve Ağ > Eklenti klasörünü aç** düğmesine tıklayın (veya bu deponun `browser-extension` klasörünü kullanın).
+2. Tarayıcı adres çubuğuna `chrome://extensions` (Edge için `edge://extensions`) yazın.
+3. Sağ üstten **Geliştirici Modu (Developer Mode)** seçeneğini açın.
+4. **Paketlenmemiş öğe yükle (Load unpacked)** butonuna tıklayın ve açılan eklenti klasörünü seçin.
 
 ### Firefox (121+)
 1. Adres çubuğuna `about:debugging#/runtime/this-firefox` yazın.

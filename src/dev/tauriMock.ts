@@ -79,7 +79,7 @@ const HEALTH: EngineHealthStatus = {
 };
 
 const DIAGNOSTICS: DiagnosticsInfo = {
-  app_version: "0.3.5",
+  app_version: "0.3.6",
   settings_schema_version: 8,
   os: "windows",
   arch: "x86_64",

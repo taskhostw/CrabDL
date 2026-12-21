@@ -9,7 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Download Windows Setup (v0.3.5)</strong></a>
+  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Download Windows Setup (v0.3.6)</strong></a>
+  &nbsp;&bull;&nbsp;
+  <a href="https://chromewebstore.google.com/detail/crabdl/gjhidljncfmnhgbpihjbdedhckpndaep"><strong>Chrome Web Store</strong></a>
   &nbsp;&bull;&nbsp;
   <a href="README.md"><strong>English</strong></a>
   &nbsp;|&nbsp;
@@ -44,7 +46,7 @@ Built with **Tauri v2 (Rust)** and **React + TypeScript**, CrabDL ships with bun
 - **Visual Block-Based File Naming:** Combine friendly visual blocks (`Artist`, `Track`, `Track No`, `Quality`, `Date`, etc.) with folder grouping, separators, one-click presets, an always-visible live preview, and an optional advanced template code editor.
 - **Built-In Media Trimmer:** Preview downloaded files directly inside CrabDL, set IN/OUT markers, perform instant lossless stream cuts (`copy`), convert formats, or export sharp palette-optimized GIFs.
 - **Companion MV3 Browser Extension:** Works on Chrome, Edge, Brave, Opera, Vivaldi, and Firefox. Includes a draggable Shadow DOM floating dock, thumbnail `+` buttons, multi-page Basket batch downloads, right-click actions, one-click 6-digit pairing (no token copying), and local-only YouTube cookie sync for private/age-restricted videos.
-- **Windows Startup, System Tray & RAM Saver:** Optional start with Windows, minimize to tray, close to tray, and idle WebView2 RAM saver (~150 to 300 MB freed while background downloads and the extension bridge stay active).
+- **Windows Startup, System Tray & RAM Saver:** Optional start with Windows, minimize to tray, close to tray, and event-driven idle WebView2 RAM saver with Windows working-set trimming (~150 to 300 MB freed after 20s idle, zero background polling CPU while downloads and the extension bridge stay active).
 - **Two-Layer Self-Updating Engine:** `yt-dlp` updates silently on startup in a writable `%LOCALAPPDATA%` directory (no admin prompt required), while app updates verify 64-hex SHA-256 checksums strictly over HTTPS.
 - **End-to-End Encrypted Feedback & Bilingual FAQ:** Submit bug reports or suggestions with optional PII-scrubbed diagnostics over ECDH P-256 + AES-256-GCM, track live status and developer replies inside the app, and browse a 24-topic searchable EN/TR FAQ.
 
@@ -52,11 +54,11 @@ Built with **Tauri v2 (Rust)** and **React + TypeScript**, CrabDL ships with bun
 
 ## Installation (Windows x64)
 
-1. Download **`CrabDL-setup-x64.exe`** (`CrabDL_0.3.5_x64-setup.exe`) from the [Latest Release](https://github.com/taskhostw/CrabDL/releases/latest) page.
+1. Download **`CrabDL-setup-x64.exe`** (`CrabDL_0.3.6_x64-setup.exe`) from the [Latest Release](https://github.com/taskhostw/CrabDL/releases/latest) page.
    - The setup wizard and license agreement automatically match your Windows system language (English or Turkish).
    - During setup, choose either **Only for me** (no administrator prompt required) or **For anyone using this computer (`Program Files`)**.
-   - An enterprise **`CrabDL_0.3.5_x64_en-US.msi`** installer is also provided.
-2. *(Browser Extension)* Open **Settings -> Browser & Network -> Open extension folder** inside CrabDL to install the bundled extension directly without downloading a separate ZIP (it also auto-refreshes on future CrabDL updates), or download **`CrabDL-extension-chromium.zip`** / **`CrabDL-extension.zip`** from the [Latest Release](https://github.com/taskhostw/CrabDL/releases/latest).
+   - An enterprise **`CrabDL_0.3.6_x64_en-US.msi`** installer is also provided.
+2. *(Browser Extension)* Install in one click from the [Chrome Web Store](https://chromewebstore.google.com/detail/crabdl/gjhidljncfmnhgbpihjbdedhckpndaep) (Chrome, Edge, Brave, Opera, Vivaldi). For Firefox or offline installs, open **Settings -> Browser & Network -> Open extension folder** inside CrabDL (bundled locally and auto-refreshed on updates) or download **`CrabDL-extension.zip`** from the [Latest Release](https://github.com/taskhostw/CrabDL/releases/latest).
 
 > **Windows SmartScreen Note:** All installers are built directly from source on GitHub Actions, and bundled `yt-dlp` and `FFmpeg` binaries are SHA-256 verified during packaging. Because independent builds are not signed with a commercial certificate yet, Windows SmartScreen may show a warning on early versions. Choose **More info -> Run anyway** and optionally verify your download against `SHA256SUMS.txt`.
 
@@ -70,7 +72,7 @@ Built with **Tauri v2 (Rust)** and **React + TypeScript**, CrabDL ships with bun
 | Frontend | React 18, TypeScript, Tailwind CSS, Zustand |
 | Media Engines | Bundled `yt-dlp` & `FFmpeg` (`externalBin`, `CREATE_NO_WINDOW`) |
 | Browser Extension | Manifest V3 (Shadow DOM, Service Worker proxy, `127.0.0.1` loopback bridge) |
-| Automated Tests | 103 Rust unit tests (`cargo test`) + 81 Frontend & Worker tests (`vitest`) |
+| Automated Tests | 106 Rust unit tests (`cargo test`) + 81 Frontend & Worker tests (`vitest`) |
 
 ---
 

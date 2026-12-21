@@ -66,6 +66,8 @@ import { NamingSettings } from "./NamingSettings";
 import { CookieStatus } from "./CookieStatus";
 import type { DiagnosticsInfo, ExtensionInstallInfo } from "@/types";
 
+const CHROME_WEB_STORE_URL =
+  "https://chromewebstore.google.com/detail/crabdl/gjhidljncfmnhgbpihjbdedhckpndaep";
 const EXTENSION_RELEASES_URL = "https://github.com/taskhostw/CrabDL/releases/latest";
 
 const BROWSER_EXT_URLS = [
@@ -513,6 +515,14 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
     }
   };
 
+  const handleOpenChromeWebStore = async () => {
+    try {
+      await open(CHROME_WEB_STORE_URL);
+    } catch {
+      window.open(CHROME_WEB_STORE_URL, "_blank", "noopener,noreferrer");
+    }
+  };
+
   const handleOpenExtensionReleases = async () => {
     try {
       await open(EXTENSION_RELEASES_URL);
@@ -950,9 +960,17 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
+                    onClick={handleOpenChromeWebStore}
+                    className="btn-primary px-3.5 py-2 text-xs"
+                  >
+                    <ExternalLink size={13} />
+                    {t("settings.ext.chromeStore")}
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleOpenExtensionFolder}
                     disabled={openingExt}
-                    className="btn-primary px-3.5 py-2 text-xs"
+                    className="btn-secondary py-2 px-3 text-xs"
                   >
                     {openingExt ? (
                       <Loader2 size={13} className="animate-spin" />
@@ -966,7 +984,7 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
                     onClick={handleOpenExtensionReleases}
                     className="btn-secondary py-2 px-3 text-xs"
                   >
-                    <ExternalLink size={12} />
+                    <DownloadCloud size={12} />
                     {t("settings.ext.downloadWeb")}
                   </button>
                 </div>
@@ -1499,7 +1517,7 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
                   {t("settings.about")}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  CrabDL v0.3.5
+                  CrabDL v0.3.6
                 </p>
                 <p className="text-xs text-muted-foreground/75 mt-0.5">
                   Tauri v2, React, Rust Core, yt-dlp, FFmpeg

@@ -65,7 +65,7 @@ export function SplashScreen({
             CrabDL
           </span>
           <span className="num rounded-full border border-border bg-secondary/75 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-            v0.3.1
+            v0.3.6
           </span>
         </div>
 

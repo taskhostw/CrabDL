@@ -9,7 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Windows Setup İndir (v0.3.5)</strong></a>
+  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Windows Setup İndir (v0.3.6)</strong></a>
+  &nbsp;&bull;&nbsp;
+  <a href="https://chromewebstore.google.com/detail/crabdl/gjhidljncfmnhgbpihjbdedhckpndaep"><strong>Chrome Web Store</strong></a>
   &nbsp;&bull;&nbsp;
   <a href="README.md">English</a>
   &nbsp;|&nbsp;
@@ -44,7 +46,7 @@
 - **Görsel Blok Tabanlı Dosya Adlandırma:** Kod yazmadan görsel blokları (`Sanatçı`, `Şarkı Adı`, `Sıra No`, `Kalite`, `Tarih` vb.) tıklayıp birleştirme, klasör gruplaması, ayraç seçimi, hazır kombinasyonlar, anlık canlı önizleme ve ileri düzey kullanıcılar için açılır şablon kodu.
 - **Dahili Medya Kırpıcı:** İndirilen dosyaları uygulama içinde canlı oynatarak Başlangıç/Bitiş seçme, kayıpsız anında kesim (`copy`), biçim dönüşümü ve yüksek kaliteli GIF dışa aktarma.
 - **MV3 Tarayıcı Eklentisi:** Chrome, Edge, Brave, Opera, Vivaldi ve Firefox uyumlu; kenara yapışan Shadow DOM yüzen panel, küçük resim `+` düğmeleri, çoklu sayfa Sepet ile toplu indirme, sağ tık menüsü, 6 haneli tek tıkla eşleştirme ve gizli/yaşa kısıtlı videolar için yerel YouTube çerez paylaşımı.
-- **Windows Başlangıç, Sistem Tepsisi ve RAM Tasarrufu:** Windows ile başlama, küçültünce tepsiye gönderme, kapatınca tepside çalışma ve boştayken WebView2 RAM tasarrufu (arka plan indirmeleri ve eklenti köprüsü kesilmeden yaklaşık 150 ile 300 MB bellek boşaltır).
+- **Windows Başlangıç, Sistem Tepsisi ve RAM Tasarrufu:** Windows ile başlama, küçültünce tepsiye gönderme, kapatınca tepside çalışma ve olay tabanlı WebView2 RAM tasarrufu ile çalışma kümesi kırpma (20 saniye boşta kalınca yaklaşık 150 ile 300 MB bellek boşaltır, arka planda sıfır yoklama CPU'su ile indirmeler ve eklenti köprüsü kesilmeden sürer).
 - **Çift Katmanlı Otomatik Güncelleme:** `yt-dlp` açılışta yazılabilir `%LOCALAPPDATA%` klasöründe yönetici izni istemeden kendini günceller; uygulama güncellemeleri yalnızca HTTPS üzerinden 64 haneli SHA-256 doğrulamasıyla indirilir.
 - **Uçtan Uca Şifreli Hata Bildirimi ve İki Dilli SSS:** Kişisel verileri otomatik temizleyen anonim tanılama, ECDH P-256 + AES-256-GCM şifreli gönderim, uygulama içi canlı rapor/cevap takibi ve 24 konuluk aranabilir TR/EN Sıkça Sorulan Sorular merkezi.
 
@@ -52,11 +54,11 @@
 
 ## Kurulum (Windows x64)
 
-1. [Son Sürüm](https://github.com/taskhostw/CrabDL/releases/latest) sayfasından **`CrabDL-setup-x64.exe`** (`CrabDL_0.3.5_x64-setup.exe`) kurulum dosyasını indirin.
+1. [Son Sürüm](https://github.com/taskhostw/CrabDL/releases/latest) sayfasından **`CrabDL-setup-x64.exe`** (`CrabDL_0.3.6_x64-setup.exe`) kurulum dosyasını indirin.
    - Kurulum sihirbazı ve lisans sözleşmesi Windows sistem dilinize göre otomatik olarak Türkçe veya İngilizce açılır.
    - Kurulum sırasında **Yalnızca benim için** (yönetici izni gerekmez) veya **Tüm kullanıcılar için (`Program Files`)** seçeneğini tercih edebilirsiniz.
-   - Kurumsal dağıtımlar için **`CrabDL_0.3.5_x64_en-US.msi`** paketi de sunulur.
-2. *(Tarayıcı Eklentisi)* Eklenti dosyaları kurulumun içinde hazır gelir: CrabDL içinde **Ayarlar > Tarayıcı ve Ağ > Eklenti klasörünü aç** düğmesiyle ZIP indirmeden doğrudan yükleyebilirsiniz (yeni CrabDL sürümlerinde otomatik güncellenir). İsterseniz [Son Sürüm](https://github.com/taskhostw/CrabDL/releases/latest) sayfasından **`CrabDL-extension-chromium.zip`** (Chrome/Edge/Brave/Opera) veya **`CrabDL-extension.zip`** (Firefox/Evrensel) paketini de indirebilirsiniz.
+   - Kurumsal dağıtımlar için **`CrabDL_0.3.6_x64_en-US.msi`** paketi de sunulur.
+2. *(Tarayıcı Eklentisi)* Chrome, Edge, Brave, Opera ve Vivaldi tarayıcıları için [Chrome Web Store](https://chromewebstore.google.com/detail/crabdl/gjhidljncfmnhgbpihjbdedhckpndaep) üzerinden tek tıkla kurabilirsiniz. Firefox veya çevrimdışı kurulum için eklenti dosyaları kurulumun içinde gömülü gelir: CrabDL içinde **Ayarlar > Tarayıcı ve Ağ > Eklenti klasörünü aç** düğmesini kullanabilir veya [Son Sürüm](https://github.com/taskhostw/CrabDL/releases/latest) sayfasından **`CrabDL-extension.zip`** paketini indirebilirsiniz.
 
 > **Windows SmartScreen Notu:** Tüm kurulum paketleri doğrudan GitHub Actions üzerinde kaynak koddan derlenir ve gömülü `yt-dlp` / `FFmpeg` ikilileri paketleme sırasında resmi SHA-256 özetleriyle doğrulanır. Ticari kod imzalama sertifikası bulunmayan ilk sürümlerde Windows SmartScreen uyarısı görürseniz **Ek bilgi -> Yine de çalıştır** adımıyla kurulumu tamamlayabilir, dosya bütünlüğünü `SHA256SUMS.txt` ile doğrulayabilirsiniz.
 
@@ -70,7 +72,7 @@
 | Arayüz | React 18, TypeScript, Tailwind CSS, Zustand |
 | Medya Motorları | Gömülü `yt-dlp` ve `FFmpeg` (`externalBin`, `CREATE_NO_WINDOW`) |
 | Tarayıcı Eklentisi | Manifest V3 (Shadow DOM, Service Worker vekili, `127.0.0.1` yerel köprü) |
-| Otomatik Testler | 103 Rust birim testi (`cargo test`) + 81 Frontend ve Worker testi (`vitest`) |
+| Otomatik Testler | 106 Rust birim testi (`cargo test`) + 81 Frontend ve Worker testi (`vitest`) |
 
 ---
 

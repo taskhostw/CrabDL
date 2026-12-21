@@ -4,6 +4,27 @@ Bu proje [Semantic Versioning (SemVer)](https://semver.org/) standardını izler
 
 ---
 
+## [0.3.6] - 2026-12-21 (Chrome Web Store Entegrasyonu, Bellek ve İşlemci Optimizasyonu)
+
+### Eklenenler
+- **Resmi Chrome Web Store Kurulum Bağlantısı:** Ayarlar > Tarayıcı ve Ağ sekmesindeki "Tarayıcı Eklentisini Kur" kartına, SSS merkezine, README belgelerine ve sürüm notlarına doğrudan tek tıkla kurulum sağlayan [Chrome Web Store](https://chromewebstore.google.com/detail/crabdl/gjhidljncfmnhgbpihjbdedhckpndaep) bağlantısı eklendi; gömülü yerel eklenti klasörü Firefox ve çevrimdışı kurulumlar için korundu.
+
+### İyileştirilenler (Performans, Bellek ve CPU Optimizasyonu)
+- **Olay Tabanlı Arka Plan Döngüleri (Boşta Sıfır Yoklama CPU'su):** Yerel köprü sunucusu (`bridge/mod.rs`), pano izleyicisi (`clipboard/monitor.rs`) ve RAM tasarrufu görevleri (`system.rs`) sabit aralıklı uyandırma döngüleri yerine `tokio::sync::Notify` ile olay tabanlı mimariye geçirildi; kapalıyken veya pencere açıkken periyodik CPU uyanması tamamen kaldırıldı ve ayar değişikliklerine anında tepki verilmesi sağlandı.
+- **Sıfır Ayırmalı Windows Pano İzleme:** Windows üzerinde `GetClipboardSequenceNumber()` kullanılarak yalnızca pano içeriği gerçekten değiştiğinde okuma yapılır; boştayken pano kilidi açılmaz ve gereksiz bellek ayırması yapılmaz.
+- **Daha Hızlı RAM Tasarrufu ve Windows Çalışma Kümesi Kırpma:** Pencere tepsiye gizlendiğinde boşta bekleme süresi 45 saniyeden 20 saniyeye indirildi; WebView2 arayüzü bellekten boşaltıldığında ve penceresiz tepsi başlangıcında `SetProcessWorkingSetSize` ile kullanılmayan sayfalar işletim sistemine geri bırakılır.
+- **Yalın WebView2 Bayrakları (60 FPS Korunur):** Donanım hızlandırmaya dokunmadan, yerel masaüstü uygulamasında kullanılmayan Edge arka plan servisleri (`--disable-background-networking`, `--disable-component-update`, `--disable-default-apps`, `--disable-sync`, `msWebOOUI`/`msPdfOOUI`/`msSmartScreenProtection`) kapatıldı.
+- **Rust Derleme Profili ve Minimal Tokio Özellikleri:** `tokio` bağımlılığı `full` yerine yalnızca kullanılan özelliklere daraltıldı; `[profile.release]` için `opt-level = 3`, `lto = "thin"`, `codegen-units = 1` ve `strip = true` eklendi (çökme günlüğü için `panic = "unwind"` korundu).
+- **Ön Yüz Kod Bölme, İlerleme IPC Birleştirme ve Maskot Görsel Optimizasyonu:** İkincil görünümler (`HistoryView`, `TrimmerView`, `SettingsPanel`, `FaqView`, `BugReportView`) `React.lazy` ile talep üzerine yüklenecek şekilde bölündü; çoklu indirmelerde köprü ilerleme senkronizasyonu yapısal değişikliklerde anlık, yüzde güncellemelerinde 250 ms birleştirmeli hale getirildi; `public/crabdl-mascot.png` görsel kalitesinden ödün vermeden `256x256` boyutuna (198 KB -> 66 KB) optimize edildi.
+
+### Düzeltilenler
+- **Açılış Ekranı Sürüm Etiketi:** `SplashScreen.tsx` sürüm etiketi `scripts/bump-version.ps1` akışına bağlanarak her sürümde otomatik eşitlenmesi sağlandı.
+
+### Testler
+- Cargo Test (106 Rust birim testi) ve Vitest (81 Frontend ve Worker testi), 0 TypeScript hatası.
+
+---
+
 ## [0.3.5] - 2026-12-21 (Gömülü Tarayıcı Eklentisi, Uygulama İçi Kurulum, Mağaza Paketleri ve Gizlilik Politikası)
 
 ### Eklenenler

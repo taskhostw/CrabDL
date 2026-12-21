@@ -44,23 +44,41 @@ pub fn detect_url_type(raw: &str) -> Option<&'static str> {
     }
 }
 
+#[cfg(target_os = "windows")]
+mod win_clipboard {
+    extern "system" {
+        fn GetClipboardSequenceNumber() -> u32;
+    }
+
+    /// Windows pano sıra numarasını okur (pano kilidi açmaz, bellek ayırmaz).
+    pub fn sequence_number() -> u32 {
+        unsafe { GetClipboardSequenceNumber() }
+    }
+}
+
 /// Arka plan pano izleyicisini başlatır.
 /// - Uygulama başlarken panoda halihazırda bulunan linki tekrar tetiklemez.
-/// - `settings.clipboard_monitor` kapalıysa panoyu okumaz.
+/// - `settings.clipboard_monitor` kapalıysa uyku durumuna geçer (sıfır periyodik uyanma).
+/// - Windows'ta `GetClipboardSequenceNumber` ile yalnızca pano gerçekten değiştiğinde okur.
 /// - Aynı URL'yi arka arkaya birden fazla kez emit etmez.
 pub fn spawn_monitor(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
+        let notify = app.state::<AppState>().clipboard_notify.clone();
+
+        #[cfg(target_os = "windows")]
+        let mut last_seq: u32 = win_clipboard::sequence_number();
+
+        #[cfg(not(target_os = "windows"))]
         let mut last_seen: Option<String> = app
             .clipboard()
             .read_text()
             .ok()
             .map(|s| s.trim().to_string());
 
-        let mut interval = tokio::time::interval(Duration::from_millis(1500));
+        #[cfg(target_os = "windows")]
+        let mut last_seen: Option<String> = None;
 
         loop {
-            interval.tick().await;
-
             let enabled = {
                 let state = app.state::<AppState>();
                 state
@@ -71,7 +89,29 @@ pub fn spawn_monitor(app: AppHandle) {
             };
 
             if !enabled {
+                notify.notified().await;
+                #[cfg(target_os = "windows")]
+                {
+                    // Kapalıyken kopyalanmış içerik yeniden açıldığında bildirim tetiklemesin
+                    last_seq = win_clipboard::sequence_number();
+                }
                 continue;
+            }
+
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_millis(1500)) => {}
+                _ = notify.notified() => {
+                    continue;
+                }
+            }
+
+            #[cfg(target_os = "windows")]
+            {
+                let seq = win_clipboard::sequence_number();
+                if seq == last_seq {
+                    continue;
+                }
+                last_seq = seq;
             }
 
             let Ok(text) = app.clipboard().read_text() else {
@@ -148,5 +188,11 @@ mod tests {
             detect_url_type("https://youtu.be/abc\nhttps://youtu.be/def"),
             None
         );
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn reads_windows_clipboard_sequence_without_locking() {
+        let _seq: u32 = win_clipboard::sequence_number();
     }
 }

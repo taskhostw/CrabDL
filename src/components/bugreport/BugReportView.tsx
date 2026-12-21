@@ -953,7 +953,7 @@ export function BugReportView({ initialTab }: BugReportViewProps) {
                 <div className="rounded-xl border border-border bg-secondary/35 p-3.5 text-xs text-muted-foreground space-y-1.5">
                   <div className="flex items-center gap-1.5 font-medium text-foreground">
                     <ShieldCheck size={14} className="text-emerald-500" />
-                    <span>v0.3.5</span>
+                    <span>v0.3.6</span>
                   </div>
                   <p className="leading-relaxed">{t("bug.privacyNote")}</p>
                 </div>

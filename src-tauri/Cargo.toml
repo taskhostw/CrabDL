@@ -1,6 +1,6 @@
 [package]
 name = "crabdl"
-version = "0.3.5"
+version = "0.3.6"
 description = "CrabDL - Desktop YouTube and Spotify media downloader"
 authors = ["CrabDL contributors"]
 license-file = "../LICENSE"
@@ -25,7 +25,7 @@ tauri-plugin-notification = "2"
 tauri-plugin-autostart = "=2.5.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["full"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "process", "sync", "time", "fs"] }
 dirs = "6"
 regex = "1"
 semver = "1"
@@ -42,3 +42,11 @@ base64 = "0.22"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "=2.4.5"
+
+# Tam hız (opt-level = 3) korunurken ikili boyutu ve bellek ayak izi düşürülür.
+# Varsayılan panic = "unwind" korunur (crash.log panik kancası için gereklidir).
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

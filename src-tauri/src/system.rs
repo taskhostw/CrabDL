@@ -16,8 +16,34 @@ use tauri_plugin_autostart::ManagerExt;
 pub const MAIN_LABEL: &str = "main";
 pub const AUTOSTART_ARG: &str = "--autostart";
 /// Gizli pencerenin bellekten kaldırılması için boşta beklenecek süre.
-const RAM_SAVER_IDLE: Duration = Duration::from_secs(45);
+const RAM_SAVER_IDLE: Duration = Duration::from_secs(20);
+const RAM_SAVER_BUSY_RECHECK: Duration = Duration::from_secs(15);
 const MAX_PENDING_UI_EVENTS: usize = 100;
+
+/// WebView2'nin yerel masaüstü uygulamasında kullanılmayan arka plan Edge servislerini kapatır.
+/// Donanım hızlandırmaya dokunulmaz, böylece arayüz akıcılığı (60 FPS) korunur.
+#[cfg(target_os = "windows")]
+const WEBVIEW2_LEAN_ARGS: &str = "--disable-background-networking --disable-component-update --disable-default-apps --disable-sync --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
+
+/// Windows'ta kullanılmayan çalışma kümesi sayfalarını işletim sistemine geri bırakır.
+/// Yalnızca pencere gizlenip boşaltıldığında veya penceresiz tepsi açılışında çağrılır.
+#[cfg(target_os = "windows")]
+pub fn trim_process_working_set() {
+    extern "system" {
+        fn GetCurrentProcess() -> isize;
+        fn SetProcessWorkingSetSize(
+            h_process: isize,
+            dw_minimum_working_set_size: usize,
+            dw_maximum_working_set_size: usize,
+        ) -> i32;
+    }
+    unsafe {
+        let _ = SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX);
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn trim_process_working_set() {}
 
 /// Windows ile başlatma sırasında mı açıldık?
 pub fn launched_by_autostart() -> bool {
@@ -76,11 +102,22 @@ pub fn ensure_main_window(app: &AppHandle, visible: bool) -> Result<(), String> 
         .ok_or_else(|| "Pencere yapılandırması bulunamadı".to_string())?;
     let state = app.state::<AppState>();
     state.frontend_ready.store(false, Ordering::SeqCst);
-    WebviewWindowBuilder::from_config(app, &cfg)
+    let mut builder = WebviewWindowBuilder::from_config(app, &cfg)
         .map_err(|e| format!("Pencere hazırlanamadı: {}", e))?
-        .visible(visible)
+        .visible(visible);
+    #[cfg(target_os = "windows")]
+    {
+        builder = builder.additional_browser_args(WEBVIEW2_LEAN_ARGS);
+    }
+    builder
         .build()
         .map_err(|e| format!("Pencere oluşturulamadı: {}", e))?;
+    if !visible {
+        if let Ok(mut h) = state.hidden_since.lock() {
+            *h = Some(Instant::now());
+        }
+        state.ram_saver_notify.notify_one();
+    }
     Ok(())
 }
 
@@ -95,19 +132,23 @@ pub fn show_main_window(app: &AppHandle) {
         let _ = win.show();
         let _ = win.set_focus();
     }
-    if let Ok(mut h) = app.state::<AppState>().hidden_since.lock() {
+    let state = app.state::<AppState>();
+    if let Ok(mut h) = state.hidden_since.lock() {
         *h = None;
     }
+    state.ram_saver_notify.notify_one();
 }
 
-/// Pencereyi tepsiye gizler (RAM tasarrufu için sayaç başlar).
+/// Pencereyi tepsiye gizler (RAM tasarrufu için olay tabanlı sayaç başlar).
 pub fn hide_main_window(app: &AppHandle) {
     if let Some(win) = app.get_webview_window(MAIN_LABEL) {
         let _ = win.hide();
     }
-    if let Ok(mut h) = app.state::<AppState>().hidden_since.lock() {
+    let state = app.state::<AppState>();
+    if let Ok(mut h) = state.hidden_since.lock() {
         *h = Some(Instant::now());
     }
+    state.ram_saver_notify.notify_one();
 }
 
 /// Arayüze olay iletir. Arayüz hazır değilse (pencere yok veya yeni açılıyor) kuyruğa alır,
@@ -240,38 +281,78 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Boşta ve gizliyken pencereyi bellekten kaldırır (RAM tasarrufu).
+/// Boşta ve gizliyken pencereyi bellekten kaldırır (olay tabanlı RAM tasarrufu).
+/// Pencere görünürken veya yok edilmişken uyur ve sıfır CPU tüketir.
 pub fn spawn_ram_saver(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
+        let notify = app.state::<AppState>().ram_saver_notify.clone();
+
         loop {
-            tokio::time::sleep(Duration::from_secs(5)).await;
-            let (close_to_tray, ram_saver) = settings_flags(&app);
-            let Some(win) = app.get_webview_window(MAIN_LABEL) else {
-                continue;
-            };
-            if !(close_to_tray && ram_saver) || win.is_visible().unwrap_or(true) {
+            let (tray_enabled, ram_saver) = settings_flags(&app);
+            let win_opt = app.get_webview_window(MAIN_LABEL);
+            let is_hidden = win_opt
+                .as_ref()
+                .map(|w| !w.is_visible().unwrap_or(true))
+                .unwrap_or(false);
+
+            if !(tray_enabled && ram_saver) || !is_hidden {
                 if let Ok(mut h) = app.state::<AppState>().hidden_since.lock() {
                     *h = None;
                 }
+                notify.notified().await;
                 continue;
             }
-            let since = {
+
+            if !read_idle(&app) {
+                // İndirme/kuyruk aktifken pencereyi koru; iş bitince tam bekleme süresi tanı.
+                if let Ok(mut h) = app.state::<AppState>().hidden_since.lock() {
+                    *h = Some(Instant::now());
+                }
+                tokio::select! {
+                    _ = tokio::time::sleep(RAM_SAVER_BUSY_RECHECK) => {}
+                    _ = notify.notified() => {}
+                }
+                continue;
+            }
+
+            let remaining = {
                 let state = app.state::<AppState>();
-                let Ok(mut h) = state.hidden_since.lock() else {
-                    continue;
-                };
-                *h.get_or_insert_with(Instant::now)
+                let since = state
+                    .hidden_since
+                    .lock()
+                    .ok()
+                    .map(|mut h| *h.get_or_insert_with(Instant::now))
+                    .unwrap_or_else(Instant::now);
+                RAM_SAVER_IDLE.saturating_sub(since.elapsed())
             };
-            if since.elapsed() < RAM_SAVER_IDLE || !read_idle(&app) {
+
+            if !remaining.is_zero() {
+                tokio::select! {
+                    _ = tokio::time::sleep(remaining) => {}
+                    _ = notify.notified() => {
+                        continue;
+                    }
+                }
+            }
+
+            // Bekleme sonrası son kez kontrol et: ayar açık mı, pencere hâlâ gizli mi ve kuyruk boş mu?
+            let (tray_still, ram_still) = settings_flags(&app);
+            let Some(win) = app.get_webview_window(MAIN_LABEL) else {
+                continue;
+            };
+            if !(tray_still && ram_still) || win.is_visible().unwrap_or(true) || !read_idle(&app) {
                 continue;
             }
-            app.state::<AppState>()
-                .frontend_ready
-                .store(false, Ordering::SeqCst);
+
+            let state = app.state::<AppState>();
+            state.frontend_ready.store(false, Ordering::SeqCst);
             let _ = win.destroy();
-            if let Ok(mut h) = app.state::<AppState>().hidden_since.lock() {
+            if let Ok(mut h) = state.hidden_since.lock() {
                 *h = None;
             }
+            // WebView2 ayrıldıktan hemen sonra çalışma kümesini kırp
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            trim_process_working_set();
         }
     });
 }
@@ -328,6 +409,16 @@ mod tests {
         assert!(queue_is_idle(&[task("completed"), task("cancelled")]));
         for busy in ["downloading", "queued", "paused", "error"] {
             assert!(!queue_is_idle(&[task("completed"), task(busy)]), "{busy}");
+        }
+    }
+
+    #[test]
+    fn working_set_trim_is_safe_and_lean_args_keep_gpu_enabled() {
+        trim_process_working_set();
+        #[cfg(target_os = "windows")]
+        {
+            assert!(WEBVIEW2_LEAN_ARGS.contains("--disable-background-networking"));
+            assert!(!WEBVIEW2_LEAN_ARGS.contains("--disable-gpu"));
         }
     }
 }

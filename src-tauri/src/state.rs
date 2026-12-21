@@ -4,9 +4,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, Notify};
 
 pub const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 8;
 pub const DEFAULT_BRIDGE_PORT: u16 = 47821;
@@ -74,6 +74,12 @@ pub struct AppState {
     pub pending_ui_events: Mutex<Vec<(String, serde_json::Value)>>,
     /// Pencere gizlendiği an (RAM tasarrufu için boşta bekleme süresi)
     pub hidden_since: Mutex<Option<Instant>>,
+    /// RAM tasarrufu döngüsü için olay tabanlı uyandırma sinyali (boşta sıfır CPU)
+    pub ram_saver_notify: Arc<Notify>,
+    /// Köprü sunucusu ayar değişikliği uyandırma sinyali
+    pub bridge_notify: Arc<Notify>,
+    /// Pano izleyicisi ayar değişikliği uyandırma sinyali
+    pub clipboard_notify: Arc<Notify>,
 }
 
 impl AppState {
@@ -89,6 +95,13 @@ impl AppState {
         if let Ok(mut logs) = self.recent_logs.lock() {
             push_log(&mut logs, level, module, message);
         }
+    }
+
+    /// Ayar değiştiğinde arka plan görevlerini anında uyandırır (periyodik yoklama olmadan).
+    pub fn notify_settings_changed(&self) {
+        self.ram_saver_notify.notify_one();
+        self.bridge_notify.notify_one();
+        self.clipboard_notify.notify_one();
     }
 }
 
@@ -107,6 +120,9 @@ impl Default for AppState {
             frontend_ready: AtomicBool::new(false),
             pending_ui_events: Mutex::new(Vec::new()),
             hidden_since: Mutex::new(None),
+            ram_saver_notify: Arc::new(Notify::new()),
+            bridge_notify: Arc::new(Notify::new()),
+            clipboard_notify: Arc::new(Notify::new()),
         }
     }
 }

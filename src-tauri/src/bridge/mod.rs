@@ -162,12 +162,26 @@ pub async fn sync_bridge_tasks(
     tasks: Vec<BridgeTaskSnapshot>,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
+    let is_idle = crate::system::queue_is_idle(&tasks);
     crate::system::update_tray_tooltip(&app, &tasks);
-    let mut guard = state
-        .task_snapshots
-        .lock()
-        .map_err(|e| format!("Lock error: {}", e))?;
-    *guard = tasks;
+    {
+        let mut guard = state
+            .task_snapshots
+            .lock()
+            .map_err(|e| format!("Lock error: {}", e))?;
+        *guard = tasks;
+    }
+    // Pencere tepside gizliyken son görev bittiyse RAM tasarrufunu anında haberdar et.
+    if is_idle
+        && state
+            .hidden_since
+            .lock()
+            .ok()
+            .and_then(|h| *h)
+            .is_some()
+    {
+        state.ram_saver_notify.notify_one();
+    }
     Ok(())
 }
 
@@ -735,9 +749,10 @@ fn focus_main_window(app: &AppHandle) {
     crate::system::show_main_window(app);
 }
 
-/// Arka planda tarayıcı köprüsü sunucusunu yönetir.
+/// Arka planda tarayıcı köprüsü sunucusunu yönetir (olay tabanlı, boşta sıfır uyanma).
 pub fn spawn_bridge_server(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
+        let notify = app.state::<AppState>().bridge_notify.clone();
         let mut active_listener: Option<(u16, TcpListener)> = None;
 
         loop {
@@ -752,7 +767,7 @@ pub fn spawn_bridge_server(app: AppHandle) {
 
             if !enabled {
                 active_listener = None;
-                tokio::time::sleep(Duration::from_millis(1200)).await;
+                notify.notified().await;
                 continue;
             }
 
@@ -768,101 +783,108 @@ pub fn spawn_bridge_server(app: AppHandle) {
                     Ok(listener) => active_listener = Some((port, listener)),
                     Err(e) => {
                         eprintln!("Bridge port {} bağlanamadı: {}", port, e);
-                        tokio::time::sleep(Duration::from_secs(3)).await;
+                        tokio::select! {
+                            _ = tokio::time::sleep(Duration::from_secs(3)) => {}
+                            _ = notify.notified() => {}
+                        }
                         continue;
                     }
                 }
             }
 
             if let Some((_, ref listener)) = active_listener {
-                match tokio::time::timeout(Duration::from_millis(800), listener.accept()).await {
-                    Ok(Ok((mut socket, _))) => {
-                        let app_clone = app.clone();
-                        tokio::spawn(async move {
-                            let Some(raw) = read_full_http_request(&mut socket).await else {
-                                return;
-                            };
+                tokio::select! {
+                    accepted = listener.accept() => {
+                        if let Ok((mut socket, _)) = accepted {
+                            let app_clone = app.clone();
+                            tokio::spawn(async move {
+                                let Some(raw) = read_full_http_request(&mut socket).await else {
+                                    return;
+                                };
 
-                            let (settings_snap, tasks_snap) = {
-                                let state = app_clone.state::<AppState>();
-                                let s = state
-                                    .settings
-                                    .lock()
-                                    .map(|g| g.clone())
-                                    .unwrap_or_default();
-                                let t = state
-                                    .task_snapshots
-                                    .lock()
-                                    .map(|g| g.clone())
-                                    .unwrap_or_default();
-                                (s, t)
-                            };
+                                let (settings_snap, tasks_snap) = {
+                                    let state = app_clone.state::<AppState>();
+                                    let s = state
+                                        .settings
+                                        .lock()
+                                        .map(|g| g.clone())
+                                        .unwrap_or_default();
+                                    let t = state
+                                        .task_snapshots
+                                        .lock()
+                                        .map(|g| g.clone())
+                                        .unwrap_or_default();
+                                    (s, t)
+                                };
 
-                            let parsed = parse_http_request(&raw);
-                            let origin = parsed
-                                .as_ref()
-                                .and_then(|r| r.headers.get("origin").cloned());
+                                let parsed = parse_http_request(&raw);
+                                let origin = parsed
+                                    .as_ref()
+                                    .and_then(|r| r.headers.get("origin").cloned());
 
-                            let stateful = parsed
-                                .as_ref()
-                                .filter(|r| r.method != "OPTIONS")
-                                .and_then(|r| handle_stateful_request(&app_clone, r));
+                                let stateful = parsed
+                                    .as_ref()
+                                    .filter(|r| r.method != "OPTIONS")
+                                    .and_then(|r| handle_stateful_request(&app_clone, r));
 
-                            let (status, body, effect) = if let Some((st, b)) = stateful {
-                                (st, b, None)
-                            } else {
-                                match parsed {
-                                    Some(req) => handle_bridge_request(
-                                        &req,
-                                        &settings_snap.bridge_token,
-                                        env!("CARGO_PKG_VERSION"),
-                                        &tasks_snap,
-                                        &settings_snap,
-                                    ),
-                                    None => (
-                                        "400 Bad Request",
-                                        r#"{"error":"Malformed HTTP request"}"#.to_string(),
-                                        None,
-                                    ),
-                                }
-                            };
-
-                            if let Some(side_effect) = effect {
-                                match side_effect {
-                                    BridgeSideEffect::Analyze(payload) => {
-                                        crate::system::deliver_ui_event(&app_clone, "bridge-url-received", &payload, true);
-                                        focus_main_window(&app_clone);
+                                let (status, body, effect) = if let Some((st, b)) = stateful {
+                                    (st, b, None)
+                                } else {
+                                    match parsed {
+                                        Some(req) => handle_bridge_request(
+                                            &req,
+                                            &settings_snap.bridge_token,
+                                            env!("CARGO_PKG_VERSION"),
+                                            &tasks_snap,
+                                            &settings_snap,
+                                        ),
+                                        None => (
+                                            "400 Bad Request",
+                                            r#"{"error":"Malformed HTTP request"}"#.to_string(),
+                                            None,
+                                        ),
                                     }
-                                    BridgeSideEffect::Download(payload) => {
-                                        let should_focus = payload.focus;
-                                        // Pencere RAM tasarrufu için kapalıysa görünmeden yeniden oluşturulur.
-                                        crate::system::deliver_ui_event(&app_clone, "bridge-download-request", &payload, true);
-                                        if should_focus {
+                                };
+
+                                if let Some(side_effect) = effect {
+                                    match side_effect {
+                                        BridgeSideEffect::Analyze(payload) => {
+                                            crate::system::deliver_ui_event(&app_clone, "bridge-url-received", &payload, true);
+                                            focus_main_window(&app_clone);
+                                        }
+                                        BridgeSideEffect::Download(payload) => {
+                                            let should_focus = payload.focus;
+                                            // Pencere RAM tasarrufu için kapalıysa görünmeden yeniden oluşturulur.
+                                            crate::system::deliver_ui_event(&app_clone, "bridge-download-request", &payload, true);
+                                            if should_focus {
+                                                focus_main_window(&app_clone);
+                                            }
+                                        }
+                                        BridgeSideEffect::BatchDownload(payload) => {
+                                            crate::system::deliver_ui_event(&app_clone, "bridge-batch-request", &payload, true);
+                                        }
+                                        BridgeSideEffect::TaskAction(payload) => {
+                                            // Kuyruk yalnızca arayüzde yaşar, pencere yoksa uygulanacak görev de yoktur.
+                                            crate::system::deliver_ui_event(&app_clone, "bridge-task-action", &payload, false);
+                                        }
+                                        BridgeSideEffect::OpenPath(path) => {
+                                            let _ = open_in_explorer(path).await;
+                                        }
+                                        BridgeSideEffect::FocusWindow => {
                                             focus_main_window(&app_clone);
                                         }
                                     }
-                                    BridgeSideEffect::BatchDownload(payload) => {
-                                        crate::system::deliver_ui_event(&app_clone, "bridge-batch-request", &payload, true);
-                                    }
-                                    BridgeSideEffect::TaskAction(payload) => {
-                                        // Kuyruk yalnızca arayüzde yaşar, pencere yoksa uygulanacak görev de yoktur.
-                                        crate::system::deliver_ui_event(&app_clone, "bridge-task-action", &payload, false);
-                                    }
-                                    BridgeSideEffect::OpenPath(path) => {
-                                        let _ = open_in_explorer(path).await;
-                                    }
-                                    BridgeSideEffect::FocusWindow => {
-                                        focus_main_window(&app_clone);
-                                    }
                                 }
-                            }
 
-                            let resp = format_http_response(status, &body, origin.as_deref());
-                            let _ = socket.write_all(resp.as_bytes()).await;
-                            let _ = socket.shutdown().await;
-                        });
+                                let resp = format_http_response(status, &body, origin.as_deref());
+                                let _ = socket.write_all(resp.as_bytes()).await;
+                                let _ = socket.shutdown().await;
+                            });
+                        }
                     }
-                    Ok(Err(_)) | Err(_) => {}
+                    _ = notify.notified() => {
+                        // Ayar değişti: port veya açık/kapalı durumunu anında yeniden uygula.
+                    }
                 }
             }
         }
