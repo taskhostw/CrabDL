@@ -15,7 +15,8 @@ Bu servis, CrabDL masaüstü uygulamasından tek tıkla gönderilen anonim hata 
 | Metot | Yol | Erişim | Açıklama |
 |---|---|---|---|
 | `GET` | `/health` | Açık | Minimal ayakta kalma yanıtı (`{"ok":true}`) |
-| `POST` | `/v1/reports` | Açık (hız sınırlı, şifreli) | CrabDL masaüstü uygulaması şifreli rapor alımı |
+| `POST` | `/v1/reports` | Açık (hız, cooldown, tekrar ve günlük kota korumalı, şifreli) | CrabDL masaüstü uygulaması şifreli rapor alımı |
+| `POST` | `/v1/reports/status` | Açık (şifreli + rapor başına 256 bit `tracking_token`) | Kullanıcının yalnızca kendi raporlarının canlı durum ve geliştirici notu sorgusu |
 | `POST` | `/telegram/webhook` | `X-Telegram-Bot-Api-Secret-Token` | Telegram bot komutları ve satır içi düğmeler |
 | `GET` | `/v1/admin/stats` | Bearer `ADMIN_TOKEN` | Sürüm, kategori, durum istatistikleri ve entegrasyon durumu |
 | `GET` | `/v1/admin/reports` | Bearer `ADMIN_TOKEN` | Filtreli liste (`status`, `category`, `severity`, `version`, `q`) |
@@ -28,7 +29,7 @@ Bu servis, CrabDL masaüstü uygulamasından tek tıkla gönderilen anonim hata 
 Hiçbir anahtar koda veya `wrangler.jsonc` dosyasına yazılmaz. Cloudflare Dashboard (`Workers & Pages -> crabdl-reports -> Settings -> Variables and Secrets`) veya Wrangler ile eklenir:
 
 - `REPORT_ENC_PRIVATE_KEY`: İstemciden gelen ECDH (P-256) + AES-256-GCM şifreli rapor zarflarını çözen PKCS#8 özel anahtarı.
-- `GITHUB_TOKEN`: Yalnızca `taskhostw/CrabDL` deposunda **Issues: Read and write** yetkisine sahip Fine-Grained Personal Access Token.
+- `GITHUB_TOKEN`: Yalnızca `taskhostw/CrabDL-reports` deposunda **Issues: Read and write** yetkisine sahip Fine-Grained Personal Access Token.
 - `TELEGRAM_BOT_TOKEN`: `@BotFather` üzerinden oluşturulan bot belirteci.
 - `TELEGRAM_CHAT_ID`: Yalnızca yöneticinin Telegram sohbet veya özel grup kimliği (başka kullanıcıların mesajları yoksayılır).
 - `TELEGRAM_WEBHOOK_SECRET`: Webhook başlık doğrulaması için 32 baytlık rastgele anahtar.
@@ -42,6 +43,9 @@ Hiçbir anahtar koda veya `wrangler.jsonc` dosyasına yazılmaz. Cloudflare Dash
 - `/report <CRABDL-ID>`: Tek raporun tam özet kartı
 - `/json <CRABDL-ID>`: Raporun ham `.json` dosyasını belge olarak indir
 - `/search <kelime>`: Başlık, açıklama, sürüm veya hata günlüğünde arama
+- `/triage <CRABDL-ID> [not]`: İncelemeye alındı olarak işaretle ve isteğe bağlı kullanıcı notu yaz
+- `/note <CRABDL-ID> <not>`: Raporun durum notunu güncelle (kullanıcı uygulamada görür)
 - `/resolve <CRABDL-ID> [not]`: Çözüldü işaretle ve GitHub Issue'yu kapat
+- `/wontfix <CRABDL-ID> [not]`: Kapat/reddet ve isteğe bağlı not bırak
 - `/reopen <CRABDL-ID>`: Raporu ve GitHub Issue'yu yeniden aç
 - `/help`: Komut rehberi

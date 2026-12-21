@@ -63,9 +63,55 @@ pub struct VerifiedUpdateResult {
 #[derive(Debug, Clone, Serialize)]
 pub struct EngineUpdateResult {
     pub updated: bool,
+    /// Yapılandırılmış durum kodu: `"updated"` | `"up_to_date"` | `"installed"`
+    pub status: String,
     pub previous_version: Option<String>,
     pub current_version: Option<String>,
     pub message: String,
+}
+
+/// `yt-dlp -U` çıktısını sızdırmadan yapılandırılmış güncelleme sonucunu belirler.
+pub fn classify_engine_update(
+    previous_version: Option<&str>,
+    current_version: Option<&str>,
+    stdout: &str,
+) -> (bool, String, String) {
+    let updated = match (previous_version, current_version) {
+        (Some(prev), Some(curr)) => prev.trim() != curr.trim(),
+        (None, Some(_)) => true,
+        _ => stdout.to_lowercase().contains("updated yt-dlp to"),
+    };
+    let status = if updated { "updated" } else { "up_to_date" }.to_string();
+    let message = format_engine_update_message(&status, previous_version, current_version);
+    (updated, status, message)
+}
+
+/// Ham İngilizce `yt-dlp` çıktısı yerine temiz ve tutarlı Türkçe özet üretir.
+pub fn format_engine_update_message(
+    status: &str,
+    previous_version: Option<&str>,
+    current_version: Option<&str>,
+) -> String {
+    match status {
+        "installed" => match current_version {
+            Some(curr) => format!(
+                "Eksik yt-dlp motoru resmi kaynaktan indirildi ve doğrulandı (v{}).",
+                curr
+            ),
+            None => "Eksik yt-dlp motoru resmi kaynaktan indirildi ve doğrulandı.".to_string(),
+        },
+        "updated" => match (previous_version, current_version) {
+            (Some(prev), Some(curr)) if prev != curr => {
+                format!("yt-dlp güncellendi: v{} -> v{}.", prev, curr)
+            }
+            (_, Some(curr)) => format!("yt-dlp en güncel sürüme yükseltildi (v{}).", curr),
+            _ => "yt-dlp motoru başarıyla güncellendi.".to_string(),
+        },
+        _ => match current_version {
+            Some(curr) => format!("yt-dlp zaten en güncel sürümde (v{}).", curr),
+            None => "yt-dlp motoru güncel.".to_string(),
+        },
+    }
 }
 
 /// SHA-256 doğrulama yardımcı fonksiyonu (saf, birim test edilebilir).
@@ -380,14 +426,19 @@ pub async fn update_yt_dlp_inner(proxy_url: &str) -> Result<EngineUpdateResult, 
 
     // Motor hiç yoksa veya çalışmıyorsa doğrudan resmi kaynaktan yönetilen dizine kur
     if previous_version.is_none() {
-        download_and_install_component(None, "yt-dlp", proxy_url).await?;
+        download_and_install_component(None, "yt-dlp", proxy_url)
+            .await
+            .map_err(|e| format!("yt-dlp indirilemedi veya doğrulanamadı: {}", e))?;
         let fresh = resolve_binary("yt-dlp");
         let current_version = probe_binary_version(&fresh, &["--version"]).await;
+        let status = "installed".to_string();
+        let message = format_engine_update_message(&status, None, current_version.as_deref());
         return Ok(EngineUpdateResult {
             updated: current_version.is_some(),
+            status,
             previous_version: None,
             current_version,
-            message: "Eksik yt-dlp motoru resmi kaynaktan indirildi ve doğrulandı.".to_string(),
+            message,
         });
     }
 
@@ -404,23 +455,20 @@ pub async fn update_yt_dlp_inner(proxy_url: &str) -> Result<EngineUpdateResult, 
     match output {
         Ok(out) if out.status.success() => {
             let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
             let refreshed = resolve_binary("yt-dlp");
-            let current_version = probe_binary_version(&refreshed, &["--version"]).await;
+            let current_version = probe_binary_version(&refreshed, &["--version"])
+                .await
+                .or_else(|| previous_version.clone());
 
-            let updated = previous_version != current_version
-                || stdout.to_lowercase().contains("updated yt-dlp");
-
-            let message = if !stdout.is_empty() {
-                stdout
-            } else if !stderr.is_empty() {
-                stderr
-            } else {
-                "yt-dlp güncel.".to_string()
-            };
+            let (updated, status, message) = classify_engine_update(
+                previous_version.as_deref(),
+                current_version.as_deref(),
+                &stdout,
+            );
 
             Ok(EngineUpdateResult {
                 updated,
+                status,
                 previous_version,
                 current_version,
                 message,
@@ -428,15 +476,24 @@ pub async fn update_yt_dlp_inner(proxy_url: &str) -> Result<EngineUpdateResult, 
         }
         _ => {
             // `-U` başarısız olursa (ör. dosya kilidi veya izin hatası) resmi kaynaktan atomik güncelle
-            download_and_install_component(None, "yt-dlp", proxy_url).await?;
+            download_and_install_component(None, "yt-dlp", proxy_url)
+                .await
+                .map_err(|e| format!("yt-dlp güncellenemedi: {}", e))?;
             let refreshed = resolve_binary("yt-dlp");
-            let current_version = probe_binary_version(&refreshed, &["--version"]).await;
-            let updated = previous_version != current_version;
+            let current_version = probe_binary_version(&refreshed, &["--version"])
+                .await
+                .or_else(|| previous_version.clone());
+            let (updated, status, message) = classify_engine_update(
+                previous_version.as_deref(),
+                current_version.as_deref(),
+                "",
+            );
             Ok(EngineUpdateResult {
                 updated,
+                status,
                 previous_version,
                 current_version,
-                message: "yt-dlp yönetilen dizinde doğrudan güncellendi.".to_string(),
+                message,
             })
         }
     }
@@ -524,5 +581,24 @@ mod tests {
             validate_update_request("https://example.com/a.msi", Some("REPLACE_WITH_SHA256_OF_INSTALLER"))
                 .is_err()
         );
+    }
+
+    #[test]
+    fn classifies_ytdlp_update_without_leaking_raw_english_stdout() {
+        let raw_stdout = "Latest version: stable@2026.03.17 from yt-dlp/yt-dlp\nyt-dlp is up to date (stable@2026.03.17)";
+        let (updated, status, msg) =
+            classify_engine_update(Some("2026.03.17"), Some("2026.03.17"), raw_stdout);
+        assert!(!updated);
+        assert_eq!(status, "up_to_date");
+        assert!(msg.contains("2026.03.17"));
+        assert!(!msg.contains("Latest version"));
+
+        let (updated2, status2, msg2) =
+            classify_engine_update(Some("2026.03.13"), Some("2026.03.17"), "Updated yt-dlp to 2026.03.17");
+        assert!(updated2);
+        assert_eq!(status2, "updated");
+        assert!(msg2.contains("2026.03.13"));
+        assert!(msg2.contains("2026.03.17"));
+        assert!(!msg2.contains("Updated yt-dlp"));
     }
 }

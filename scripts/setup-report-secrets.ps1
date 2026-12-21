@@ -59,7 +59,7 @@ $secrets = @{}
 if (-not $SetupTelegramOnly) {
   Write-Host "Bos birakilan alanlar mevcut degerini korur." -ForegroundColor DarkGray
   Write-Host ""
-  $ghToken = Read-SecretPlain "1) GitHub Fine-Grained PAT (taskhostw/CrabDL Issues: Read & Write) [bos = atla]"
+  $ghToken = Read-SecretPlain "1) GitHub Fine-Grained PAT (taskhostw/CrabDL-reports Issues: Read & Write) [bos = atla]"
   $tgToken = Read-SecretPlain "2) Telegram Bot Token (@BotFather) [bos = atla]"
   $tgChatId = (Read-Host "3) Telegram Chat ID (sadece kendi sohbet/grup kimliginiz) [bos = atla]").Trim()
 

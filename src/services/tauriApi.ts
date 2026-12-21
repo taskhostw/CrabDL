@@ -19,6 +19,7 @@ import type {
   NamingPreview,
   NamingPreviewRequest,
   PlaylistInfo,
+  SubmittedReportsOverview,
   TrimRequest,
   UpdateInfo,
   VerifiedUpdateResult,
@@ -208,6 +209,22 @@ export async function exportBugReport(
   report: BugReportSubmission
 ): Promise<string | null> {
   return invoke<string | null>("export_bug_report", { report });
+}
+
+export async function getSubmittedBugReports(): Promise<SubmittedReportsOverview> {
+  return invoke<SubmittedReportsOverview>("get_submitted_bug_reports");
+}
+
+export async function refreshBugReportStatuses(): Promise<SubmittedReportsOverview> {
+  return invoke<SubmittedReportsOverview>("refresh_bug_report_statuses");
+}
+
+export async function deleteSubmittedBugReport(
+  reportId: string
+): Promise<SubmittedReportsOverview> {
+  return invoke<SubmittedReportsOverview>("delete_submitted_bug_report", {
+    reportId,
+  });
 }
 
 // ========================

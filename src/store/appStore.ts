@@ -7,7 +7,7 @@ import type {
   UpdateInfo,
 } from "@/types";
 
-export type ViewType = "download" | "history" | "trimmer" | "settings" | "bugreport";
+export type ViewType = "download" | "history" | "trimmer" | "settings" | "faq" | "bugreport";
 export type SettingsTab = "general" | "downloads" | "naming" | "bridge" | "system";
 
 interface AppState {

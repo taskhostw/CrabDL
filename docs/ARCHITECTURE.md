@@ -74,8 +74,9 @@ flowchart TB
 | `src/components/download/` | `UrlInput.tsx`, `FormatSelector.tsx`, `PlaylistView.tsx`, `QueuePanel.tsx`, `DownloadCard.tsx` | İndirici sekmesi |
 | `src/components/history/` | `HistoryView.tsx` (arama, video/ses filtresi, dosya varlık denetimi, tekrar indir/kırp) | Geçmiş sekmesi |
 | `src/components/trimmer/` | `TrimmerView.tsx` (`convertFileSrc` canlı önizleme, Set IN/OUT), `TimeRangeSlider.tsx` | Kırpıcı sekmesi |
-| `src/components/settings/` | `SettingsPanel.tsx` (tema, dil, ağ/proxy, köprü eşleştirme, güncelleme, sistem tanılaması), `NamingSettings.tsx` (dosya adı şablonları, hazır şablonlar, alan düğmeleri, Rust ile canlı önizleme) | Ayarlar sekmesi |
-| `src/components/bugreport/` | `BugReportView.tsx` (hata/öneri formu, şeffaf anonim tanılama önizlemesi, webhook/dosya/GitHub gönderimi) | Hata Bildir sekmesi |
+| `src/components/settings/` | `SettingsPanel.tsx` (5 sekmeli ayarlar, tema, dil, Windows başlangıç/tepsi, kaydırıcılı hız sınırı, köprü, yerelleştirilmiş motor güncelleme, şeffaf sistem tanılaması), `NamingSettings.tsx` (görsel blok tabanlı adlandırma oluşturucu, ayraç/klasör seçici, anlık canlı önizleme, açılır gelişmiş şablon kodu) | Ayarlar sekmesi |
+| `src/components/bugreport/` | `BugReportView.tsx` (öncelik renkli hata/öneri formu, şeffaf anonim tanılama önizlemesi, gönderilen raporlarım ve canlı durum/cevap takibi) | Hata Bildir sekmesi |
+| `src/components/faq/`, `src/lib/faqData.ts` | `FaqView.tsx` (canlı aramalı, 6 kategorili, 24 maddelik iki dilli TR/EN Sıkça Sorulan Sorular merkezi ve ayar kısayolları) | SSS sekmesi |
 | `src/components/common/` | `BrandIcons.tsx`, `SplashScreen.tsx`, `ClipboardToast.tsx`, `UpdateBanner.tsx`, `EngineHealthBanner.tsx`, `BridgePairDialog.tsx`, `Toaster.tsx`, `ErrorBoundary.tsx` | Açılış yükleme ekranı, bildirimler, ikonlar ve koruma |
 | `src/__tests__/` | Vitest birim ve regresyon testleri (7 dosya, 49 test) | `npm test` |
 
@@ -83,8 +84,8 @@ flowchart TB
 | Yol | Sorumluluk | Not |
 |---|---|---|
 | `src-tauri/src/lib.rs` | Uygulama kurulumu, yönetilen motor dizini kaydı, ayar/geçmiş yükleme, pano ve köprü sunucuları, 30 komut kaydı | Giriş noktası |
-| `src-tauri/src/system.rs` | Sistem tepsisi (aç/çık menüsü, canlı indirme sayısı tooltip'i), Windows ile başlatma (`--autostart`), tek örnek, kapat düğmesi tepsiye gizler (`close_to_tray`), RAM tasarrufu (gizli ve boşta pencere 45 sn sonra yok edilir, kuyruk boş değilse korunur), pencere yeniden oluşturma ve `deliver_ui_event` ile olay kuyruğu | Yaşam döngüsü |
-| `src-tauri/src/state.rs` | `AppState`, `Settings` (şema v5 + v1/v2/v3/v4 migrasyon), `HistoryEntry`, `BridgeTaskSnapshot`, `recent_logs` | Merkezi durum |
+| `src-tauri/src/system.rs` | Sistem tepsisi (aç/çık menüsü, canlı indirme sayısı tooltip'i), Windows ile başlatma (`--autostart`), tek örnek, küçültünce (`minimize_to_tray`) ve kapatınca (`close_to_tray`) tepsiye gizleme, RAM tasarrufu (gizli ve boşta pencere 45 sn sonra yok edilir, kuyruk boş değilse korunur), pencere yeniden oluşturma ve `deliver_ui_event` ile olay kuyruğu | Yaşam döngüsü |
+| `src-tauri/src/state.rs` | `AppState`, `Settings` (şema v8 + v1..v7 migrasyon), `HistoryEntry`, `BridgeTaskSnapshot`, `recent_logs` | Merkezi durum |
 | `src-tauri/src/core/binaries.rs` | Yazılabilir motor çözümü (`Managed > Bundled > DevBinaries > SystemPath`), `ensure_writable_copy`, `CREATE_NO_WINDOW` | Sıfır bağımlılık |
 | `src-tauri/src/core/naming.rs` | Dosya adlandırma motoru: `{index} - {artist} - {track}` şablonları, `/` ile klasör, `a\|b` yedek alan, `:upper`/`:ascii`/`:40` biçimleri, boş alan ayraç temizliği, `%` kaçışı, yol uzunluğu bütçesi (Windows 260), oturum içi benzersizlik kaydı (`reserve_unique`) | İndirme, önizleme |
 | `src-tauri/src/core/sanitizer.rs` | Dosya/klasör adı temizleme, Windows ayrılmış ad (`CON`, `NUL` vb.) ve path traversal koruması | Güvenlik |
@@ -99,7 +100,7 @@ flowchart TB
 | `src-tauri/src/commands/settings.rs` | Ayar okuma/atomik yazma, `spawn_blocking` dosya/klasör seçiciler, `open_in_explorer`, `get_diagnostics`, köprü token yenileme | Sistem ve ayarlar |
 | `src-tauri/src/commands/updater.rs` | SemVer manifest kontrolü, yalnızca `https` + zorunlu 64 haneli SHA-256 ile akışlı yama indirme (`validate_update_request`), yazılabilir dizinde `yt-dlp -U` + otomatik yedek indirme | Çift katmanlı güncelleme |
 | `src-tauri/src/commands/engine.rs` | `check_engine_health`, `install_missing_engines`, resmi `yt-dlp`/FFmpeg ZIP çıkarıcı, PE/ELF başlık doğrulaması | Kendi kendini onaran motor |
-| `src-tauri/src/commands/bug_report.rs` | Anonim tanılama toplama, Webhook/Discord/Yerel JSON/Markdown dışa aktarma, GitHub Issue bağlantısı üretimi | Hata bildirimi |
+| `src-tauri/src/commands/bug_report.rs` | Anonim tanılama toplama, E2EE şifreli iletim, yerel rapor takip deposu (`submitted_reports.json`), tekrar/cooldown/kota koruması ve canlı durum senkronu | Hata bildirimi |
 | `src-tauri/src/clipboard/monitor.rs` | Arka plan pano tarayıcısı, URL tekilleştirme | Pano izleme |
 | `src-tauri/src/bridge/mod.rs` | `127.0.0.1` loopback HTTP/1.1 sunucusu, `Content-Length` okuyucu, `X-Bridge-Token` doğrulama, yalnızca eklenti kaynağına CORS, eşleştirme ve çerez uçları | Tarayıcı köprüsü v3 |
 | `src-tauri/src/bridge/pairing.rs` | Anahtarsız eşleştirme kayıt defteri: 6 haneli doğrulama kodu, 120 sn TTL, hız sınırı, eklenti kaynağı denetimi, token'ın tek seferlik teslimi | Tokensiz bağlantı |
@@ -156,7 +157,7 @@ flowchart TB
 | `probe_size_hints` | `commands::download` | Tek videonun gerçek format boyutları (boyut tahminini kalibre eder) |
 | `check_for_updates` / `download_and_verify_update` / `update_yt_dlp` | `commands::updater` | SemVer kontrol, SHA-256 doğrulamalı indirme ve yazılabilir dizinde `yt-dlp -U` |
 | `check_engine_health` / `install_missing_engines` | `commands::engine` | Canlı `yt-dlp`/FFmpeg sağlık kontrolü ve tek tıkla eksik motor kurulumu/onarımı |
-| `collect_anonymous_diagnostics` / `submit_bug_report` / `export_bug_report` | `commands::bug_report` | PII maskeli tanılama, uzak/yerel rapor iletimi ve dışa aktarım |
+| `collect_anonymous_diagnostics` / `submit_bug_report` / `export_bug_report` / `get_submitted_bug_reports` / `refresh_bug_report_statuses` / `delete_submitted_bug_report` | `commands::bug_report` | PII maskeli tanılama, E2EE uzak/yerel rapor iletimi, tekrar/cooldown/kota koruması, canlı durum takibi ve dışa aktarım |
 
 ### 3.2. Olaylar (`app.emit` / `listen`)
 - **İndirme:** `download-progress`, `download-complete` (`videoId`, `filePath`, isteğe bağlı `warning`: `subtitles_skipped` veya `subtitles_manual_only`), `download-error` (`videoId`, `error`, `code`, `retryable`, `needsCookies`)
@@ -200,4 +201,5 @@ flowchart TB
 | `v3` | `v0.3.0` | `download_rate_limit`, `proxy_url`, `download_subtitles`, `subtitle_langs`, `bridge_enabled`, `bridge_port`, `bridge_token` | Port `< 1024` veya zayıf token otomatik düzeltilir |
 | `v4` | `v0.3.0` | `bug_report_endpoint`, `bug_report_repo` | Tüm v1/v2/v3 `settings.json` dosyaları kayıpsız yükseltilir |
 | `v5` | `v0.3.1` | `use_browser_cookies`, `launch_at_startup`, `start_minimized`, `close_to_tray`, `ram_saver`, `filename_template`, `playlist_filename_template` | Eski dosyalarda tepsi ve RAM tasarrufu kapalı kalır (davranış değişmez), yeni kurulumda açık gelir |
-| `v7` | Güncel | `bug_report_remote_enabled` | Yerleşik şifreli uç nokta ayar dosyasına açık metin yazılmaz; eski dahili URL'ler otomatik temizlenir |
+| `v7` | `v0.3.2` | `bug_report_remote_enabled` | Yerleşik şifreli uç nokta ayar dosyasına açık metin yazılmaz; eski dahili URL'ler otomatik temizlenir |
+| `v8` | Güncel | `minimize_to_tray` | Yeni kurulumlarda `launch_at_startup` ve `minimize_to_tray` açık gelir; eski ayar dosyalarında `#[serde(default)]` ile mevcut kullanıcı davranışı korunur |

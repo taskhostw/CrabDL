@@ -4,8 +4,11 @@ import {
   NAMING_TOKENS,
   buildBatchNaming,
   buildNamingContext,
+  buildTemplateFromVisual,
+  estimateLocalNamingPreview,
   insertToken,
   localDateString,
+  parseTemplateToVisual,
   pickTemplate,
 } from "@/lib/naming";
 import { i18n } from "@/lib/i18n";
@@ -82,7 +85,52 @@ describe("dosya adlandırma yardımcıları", () => {
     for (const token of NAMING_TOKENS) {
       expect(i18n.tr[`naming.token.${token}`]).toBeTruthy();
       expect(i18n.en[`naming.token.${token}`]).toBeTruthy();
+      expect(i18n.tr[`naming.block.${token}`]).toBeTruthy();
+      expect(i18n.en[`naming.block.${token}`]).toBeTruthy();
     }
+  });
+
+  it("görsel blok dönüştürücü şablonu kayıpsız ayrıştırır ve yeniden oluşturur", () => {
+    const parsed = parseTemplateToVisual("{playlist}/{index} - {artist} - {track}");
+    expect(parsed).toEqual({
+      folder: "playlist",
+      separator: " - ",
+      blocks: ["index", "artist", "track"],
+      isSimple: true,
+    });
+    expect(
+      buildTemplateFromVisual(parsed.folder, parsed.blocks, parsed.separator)
+    ).toBe("{playlist}/{index} - {artist} - {track}");
+
+    const custom = parseTemplateToVisual("{title} [{quality}]");
+    expect(custom.isSimple).toBe(false);
+    expect(custom.blocks).toEqual(["title", "quality"]);
+  });
+
+  it("yerel canlı önizleme klasör, sıra numarası ve sanatçı/şarkı ayrıştırmasını anlık üretir", () => {
+    const preview = estimateLocalNamingPreview({
+      template: "{index} - {artist} - {track} - {quality}",
+      title: "Sezen Aksu - Gülpembe (Official Audio)",
+      format_type: "audio",
+      quality: "320K",
+      ext: "mp3",
+      output_dir: "C:\\Downloads",
+      naming: {
+        index: 7,
+        total: 24,
+        playlist_title: "Yaz Listesi",
+        channel: "Sezen Aksu Official",
+        media_id: "abc123",
+        source: "spotify",
+        duration: 245,
+        date: "2026-12-21",
+        use_playlist_folder: true,
+      },
+    });
+    expect(preview.issues).toEqual([]);
+    expect(preview.path).toBe(
+      "C:\\Downloads\\Yaz Listesi\\07 - Sezen Aksu - Gülpembe - 320K.mp3"
+    );
   });
 
   it("şablon hata kodlarının ve altyazı uyarılarının çevirisi vardır", () => {

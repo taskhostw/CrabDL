@@ -14,6 +14,7 @@ import {
   buildListKeyboard,
   buildReportInlineKeyboard,
   clip,
+  computeReportFingerprint,
   decryptReportEnvelope,
   escapeHtml,
   formatReportListHtml,
@@ -23,6 +24,8 @@ import {
   isEncryptedEnvelope,
   parseCallbackData,
   readBoundedJson,
+  sanitizeClientId,
+  sanitizeTrackingToken,
   scrubPii,
   sha256Hex,
   timingSafeEqualStr,
@@ -30,6 +33,7 @@ import {
 } from "./core.js";
 
 const PAGE_SIZE = 5;
+const DAY_MS = 86_400_000;
 
 function secret(env, key) {
   return String(env?.[key] ?? "").trim();
@@ -93,19 +97,21 @@ async function pruneExpiredRateLimits(db, nowMs) {
     .run();
 }
 
-async function insertReport(db, record, ipHash) {
+async function insertReport(db, record, ipHash, meta = {}) {
   await db
     .prepare(
       `INSERT INTO reports (
         report_id, status, category, severity, title, description, steps_to_reproduce,
         app_version, os, arch, ytdlp_version, ffmpeg_version, recent_error_count,
         payload_json, markdown, github_issue_number, github_issue_url,
-        telegram_message_id, resolution_note, ip_hash, created_at, updated_at
+        telegram_message_id, resolution_note, ip_hash, client_hash, content_hash,
+        tracking_token_hash, created_at, updated_at
       ) VALUES (
         ?1, ?2, ?3, ?4, ?5, ?6, ?7,
         ?8, ?9, ?10, ?11, ?12, ?13,
         ?14, ?15, ?16, ?17,
-        ?18, ?19, ?20, ?21, ?22
+        ?18, ?19, ?20, ?21, ?22,
+        ?23, ?24, ?25
       )`
     )
     .bind(
@@ -129,16 +135,80 @@ async function insertReport(db, record, ipHash) {
       record.telegram_message_id,
       record.resolution_note,
       ipHash,
+      meta.clientHash || "",
+      meta.contentHash || "",
+      meta.trackingTokenHash || "",
       record.created_at,
       record.updated_at
     )
     .run();
 }
 
+async function findDuplicateReport(db, contentHash, ipHash, clientHash, sinceMs) {
+  if (!contentHash) return null;
+  if (clientHash) {
+    return db
+      .prepare(
+        `SELECT report_id, status, created_at FROM reports
+         WHERE content_hash = ?1 AND created_at >= ?2 AND (client_hash = ?3 OR ip_hash = ?4)
+         ORDER BY created_at DESC LIMIT 1`
+      )
+      .bind(contentHash, sinceMs, clientHash, ipHash)
+      .first();
+  }
+  return db
+    .prepare(
+      `SELECT report_id, status, created_at FROM reports
+       WHERE content_hash = ?1 AND created_at >= ?2 AND ip_hash = ?3
+       ORDER BY created_at DESC LIMIT 1`
+    )
+    .bind(contentHash, sinceMs, ipHash)
+    .first();
+}
+
+async function getLatestSubmissionTime(db, ipHash, clientHash) {
+  const row = clientHash
+    ? await db
+        .prepare(
+          `SELECT MAX(created_at) AS last_at FROM reports
+           WHERE client_hash = ?1 OR ip_hash = ?2`
+        )
+        .bind(clientHash, ipHash)
+        .first()
+    : await db
+        .prepare("SELECT MAX(created_at) AS last_at FROM reports WHERE ip_hash = ?1")
+        .bind(ipHash)
+        .first();
+  return Number(row?.last_at || 0);
+}
+
+async function getDailyUsage(db, column, hashValue, sinceMs) {
+  if (!hashValue) return { count: 0, oldest: 0 };
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS count, MIN(created_at) AS oldest FROM reports
+       WHERE ${column} = ?1 AND created_at >= ?2`
+    )
+    .bind(hashValue, sinceMs)
+    .first();
+  return {
+    count: Number(row?.count || 0),
+    oldest: Number(row?.oldest || 0),
+  };
+}
+
 async function getReportById(db, reportId) {
   return db
     .prepare("SELECT * FROM reports WHERE report_id = ?1")
     .bind(reportId)
+    .first();
+}
+
+async function getReportByTelegramMessageId(db, messageId) {
+  if (!Number.isFinite(messageId) || messageId <= 0) return null;
+  return db
+    .prepare("SELECT * FROM reports WHERE telegram_message_id = ?1 LIMIT 1")
+    .bind(messageId)
     .first();
 }
 
@@ -174,7 +244,7 @@ async function updateReportStatus(db, reportId, status, resolutionNote = null) {
       .prepare(
         "UPDATE reports SET status = ?1, resolution_note = ?2, updated_at = ?3 WHERE report_id = ?4"
       )
-      .bind(status, clip(scrubPii(resolutionNote), 500), nowMs, reportId)
+      .bind(status, clip(scrubPii(resolutionNote), 1500), nowMs, reportId)
       .run();
   } else {
     await db
@@ -493,10 +563,121 @@ async function handleIngestReport(request, env, ctx) {
     return jsonResp({
       ok: true,
       report_id: existing.report_id,
+      status: existing.status,
+      duplicate: true,
     });
   }
 
-  await insertReport(env.DB, record, ipHash);
+  const clientId = sanitizeClientId(reportPayload?.client_id);
+  const trackingToken = sanitizeTrackingToken(reportPayload?.tracking_token);
+  const [clientHash, trackingTokenHash, contentHash] = await Promise.all([
+    clientId ? sha256Hex(`crabdl-cid:${clientId}`).then((h) => h.slice(0, 32)) : Promise.resolve(""),
+    trackingToken ? sha256Hex(`crabdl-track:${trackingToken}`) : Promise.resolve(""),
+    computeReportFingerprint(
+      record.category,
+      record.title,
+      record.description,
+      record.steps_to_reproduce
+    ),
+  ]);
+
+  const sinceDayMs = nowMs - DAY_MS;
+
+  // 1. Aynı içerikli rapor tekrarını engelle (24 saat penceresi)
+  const dup = await findDuplicateReport(env.DB, contentHash, ipHash, clientHash, sinceDayMs);
+  if (dup) {
+    logInfo("duplicate report blocked", {
+      ipHash,
+      existing_report_id: dup.report_id,
+    });
+    return jsonResp(
+      {
+        ok: false,
+        code: "duplicate_report",
+        existing_report_id: dup.report_id,
+        error: `Bu rapor daha önce gönderildi (${dup.report_id}). Gönderilen Raporlarım sekmesinden durumunu takip edebilirsiniz.`,
+      },
+      409
+    );
+  }
+
+  // 2. Kullanıcı / IP bekleme süresi (cooldown, varsayılan 10 dk)
+  const cooldownSec = Math.max(10, Number(env.CLIENT_COOLDOWN_SEC) || 600);
+  const lastAt = await getLatestSubmissionTime(env.DB, ipHash, clientHash);
+  if (lastAt > 0 && nowMs - lastAt < cooldownSec * 1000) {
+    const retryAfterSec = Math.max(1, Math.ceil((lastAt + cooldownSec * 1000 - nowMs) / 1000));
+    const mins = Math.floor(retryAfterSec / 60);
+    const secs = retryAfterSec % 60;
+    const waitLabel =
+      mins > 0
+        ? secs > 0
+          ? `${mins} dk ${secs} sn`
+          : `${mins} dk`
+        : `${retryAfterSec} saniye`;
+    logInfo("report cooldown active", { ipHash, retryAfterSec });
+    return jsonResp(
+      {
+        ok: false,
+        code: "cooldown",
+        retry_after_sec: retryAfterSec,
+        error: `Yeni bir rapor göndermeden önce ${waitLabel} bekleyin.`,
+      },
+      429,
+      { "Retry-After": String(retryAfterSec) }
+    );
+  }
+
+  // 3. Kullanıcı ID ve IP bazlı 24 saatlik kota
+  const clientDailyLimit = Math.max(1, Number(env.CLIENT_DAILY_LIMIT) || 5);
+  const ipDailyLimit = Math.max(clientDailyLimit, Number(env.IP_DAILY_LIMIT) || 10);
+  const [clientUsage, ipUsage] = await Promise.all([
+    getDailyUsage(env.DB, "client_hash", clientHash, sinceDayMs),
+    getDailyUsage(env.DB, "ip_hash", ipHash, sinceDayMs),
+  ]);
+
+  if (clientHash && clientUsage.count >= clientDailyLimit) {
+    const retryAfterSec = Math.max(
+      60,
+      Math.ceil(((clientUsage.oldest || nowMs) + DAY_MS - nowMs) / 1000)
+    );
+    logInfo("client daily limit reached", { clientHash, count: clientUsage.count });
+    return jsonResp(
+      {
+        ok: false,
+        code: "daily_limit",
+        limit: clientDailyLimit,
+        retry_after_sec: retryAfterSec,
+        error: `24 saatlik rapor gönderme limitine (${clientDailyLimit}) ulaştınız. Lütfen daha sonra tekrar deneyin.`,
+      },
+      429,
+      { "Retry-After": String(retryAfterSec) }
+    );
+  }
+
+  if (ipUsage.count >= ipDailyLimit) {
+    const retryAfterSec = Math.max(
+      60,
+      Math.ceil(((ipUsage.oldest || nowMs) + DAY_MS - nowMs) / 1000)
+    );
+    logInfo("ip daily limit reached", { ipHash, count: ipUsage.count });
+    return jsonResp(
+      {
+        ok: false,
+        code: "daily_limit",
+        limit: ipDailyLimit,
+        retry_after_sec: retryAfterSec,
+        error: "24 saatlik rapor gönderme limitine ulaştınız. Lütfen daha sonra tekrar deneyin.",
+      },
+      429,
+      { "Retry-After": String(retryAfterSec) }
+    );
+  }
+
+  await insertReport(env.DB, record, ipHash, {
+    clientHash,
+    contentHash,
+    trackingTokenHash,
+  });
 
   let githubInfo = null;
   if (secret(env, "GITHUB_TOKEN") && secret(env, "GITHUB_REPO")) {
@@ -547,13 +728,82 @@ async function handleIngestReport(request, env, ctx) {
     telegram_sent: Boolean(telegramMessageId),
   });
 
+  const effectiveUsed = clientHash ? clientUsage.count + 1 : ipUsage.count + 1;
   return jsonResp(
     {
       ok: true,
       report_id: record.report_id,
+      status: record.status,
+      cooldown_sec: cooldownSec,
+      daily_limit: clientDailyLimit,
+      daily_remaining: Math.max(0, clientDailyLimit - effectiveUsed),
     },
     201
   );
+}
+
+/**
+ * Kullanıcının yalnızca kendi gönderdiği raporların güncel durumunu şifreli takip anahtarıyla sorgular.
+ */
+async function handleReportStatusLookup(request, env, ctx) {
+  const nowMs = Date.now();
+  const clientIp =
+    request.headers.get("cf-connecting-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown";
+  const ipHash = (await sha256Hex(`crabdl-st:${clientIp}`)).slice(0, 24);
+
+  const rl = await checkRateLimit(env.DB, `st:${ipHash}`, 30, 600, nowMs);
+  if (!rl.allowed) {
+    return jsonResp(
+      { ok: false, error: "Çok fazla durum sorgusu yapıldı. Lütfen biraz bekleyin." },
+      429,
+      { "Retry-After": String(rl.retryAfterSec) }
+    );
+  }
+  ctx.waitUntil(pruneExpiredRateLimits(env.DB, nowMs).catch(() => {}));
+
+  const parsed = await readBoundedJson(request, 16_384);
+  if (!parsed.ok) {
+    return jsonResp({ ok: false, error: parsed.error }, parsed.status);
+  }
+
+  let body = parsed.data;
+  const encPrivateKey = secret(env, "REPORT_ENC_PRIVATE_KEY");
+  if (encPrivateKey) {
+    if (!isEncryptedEnvelope(parsed.data)) {
+      return jsonResp({ ok: false, error: "Geçersiz istek." }, 400);
+    }
+    try {
+      body = await decryptReportEnvelope(parsed.data, encPrivateKey);
+    } catch {
+      return jsonResp({ ok: false, error: "Geçersiz istek." }, 400);
+    }
+  }
+
+  const rawItems = Array.isArray(body?.items) ? body.items.slice(0, 25) : [];
+  const reports = [];
+  for (const item of rawItems) {
+    const reportId = typeof item?.report_id === "string" ? item.report_id.trim() : "";
+    const token = sanitizeTrackingToken(item?.tracking_token);
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{4,48}$/.test(reportId) || !token) continue;
+
+    const row = await getReportById(env.DB, reportId);
+    if (!row || !row.tracking_token_hash) continue;
+
+    const expectedHash = await sha256Hex(`crabdl-track:${token}`);
+    const match = await timingSafeEqualStr(expectedHash, String(row.tracking_token_hash));
+    if (!match) continue;
+
+    reports.push({
+      report_id: row.report_id,
+      status: row.status,
+      resolution_note: row.resolution_note || "",
+      updated_at: Number(row.updated_at || row.created_at || 0),
+    });
+  }
+
+  return jsonResp({ ok: true, reports });
 }
 
 async function handleTelegramWebhook(request, env, ctx) {
@@ -644,6 +894,36 @@ async function handleTelegramWebhook(request, env, ctx) {
       return jsonResp({ ok: true });
     }
 
+    if (action.action === "reply") {
+      const rec = await getReportById(env.DB, action.reportId);
+      if (!rec) {
+        await answerCallback(env, cq.id, "Rapor bulunamadı.");
+        return jsonResp({ ok: true });
+      }
+      const isResolve = action.mode === "resolve";
+      const promptText = isResolve
+        ? `💬 <b>Çözüm cevabını yazın</b> (<code>${escapeHtml(rec.report_id)}</code>)\n` +
+          `Bu mesajı yanıtladığınızda rapor <b>Çözüldü</b> olarak kapatılır ve cevabınız kullanıcıya iletilir.`
+        : `💬 <b>Rapor cevabını yazın</b> (<code>${escapeHtml(rec.report_id)}</code>)\n` +
+          `Bu mesajı yanıtladığınızda cevabınız kaydedilir ve kullanıcıya gösterilir.`;
+
+      await telegramCall(env, "sendMessage", {
+        chat_id: chatId,
+        text: promptText,
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+        reply_markup: {
+          force_reply: true,
+          selective: true,
+          input_field_placeholder: isResolve
+            ? "Kullanıcının göreceği çözüm cevabını yazın..."
+            : "Kullanıcının göreceği cevabı yazın...",
+        },
+      });
+      await answerCallback(env, cq.id, "Cevap kutusu açıldı.");
+      return jsonResp({ ok: true });
+    }
+
     if (action.action === "list") {
       const filter = action.filter;
       const page = action.page;
@@ -683,6 +963,49 @@ async function handleTelegramWebhook(request, env, ctx) {
   }
 
   const rawText = msg.text.trim();
+
+  // 2a. Rapor kartına veya ForceReply istemine doğrudan yanıtla (Reply) -> çözüm/durum cevabı kaydet
+  if (!rawText.startsWith("/") && msg.reply_to_message) {
+    const repliedText = String(msg.reply_to_message.text || msg.reply_to_message.caption || "");
+    const idMatch = repliedText.match(/\b(CRABDL-[A-Za-z0-9_-]{4,48})\b/);
+    let targetRec = idMatch ? await getReportById(env.DB, idMatch[1]) : null;
+    if (!targetRec && msg.reply_to_message.message_id) {
+      targetRec = await getReportByTelegramMessageId(
+        env.DB,
+        Number(msg.reply_to_message.message_id)
+      );
+    }
+
+    if (targetRec) {
+      const resolveMode = repliedText.includes("Çözüm cevabını yazın");
+      const nextStatus = resolveMode ? "resolved" : targetRec.status || "new";
+      const updated = await updateReportStatus(env.DB, targetRec.report_id, nextStatus, rawText);
+      if (updated) {
+        if (updated.telegram_message_id) {
+          await editTelegramReportCard(env, chatId, updated.telegram_message_id, updated).catch(
+            () => {}
+          );
+        }
+        ctx.waitUntil(
+          syncGithubIssueStatus(env, updated, updated.resolution_note).catch((err) =>
+            logError("github sync failed", {
+              report_id: updated.report_id,
+              error: err instanceof Error ? err.message : String(err),
+            })
+          )
+        );
+        const st = STATUS_META[updated.status] || STATUS_META.new;
+        await sendTelegramText(
+          env,
+          chatId,
+          `✅ <b>Cevap kaydedildi</b> (<code>${escapeHtml(updated.report_id)}</code> · ${st.icon} ${st.label})\n\n` +
+            `<i>${escapeHtml(clip(updated.resolution_note, 400))}</i>`
+        );
+      }
+      return jsonResp({ ok: true });
+    }
+  }
+
   const [rawCmd, ...argParts] = rawText.split(/\s+/);
   const cmd = rawCmd.toLowerCase().replace(/@[a-z0-9_]+$/i, "");
   const argStr = argParts.join(" ").trim();
@@ -771,26 +1094,46 @@ async function handleTelegramWebhook(request, env, ctx) {
     return jsonResp({ ok: true });
   }
 
-  if (cmd === "/resolve" || cmd === "/reopen") {
+  if (
+    cmd === "/resolve" ||
+    cmd === "/reopen" ||
+    cmd === "/triage" ||
+    cmd === "/wontfix" ||
+    cmd === "/note"
+  ) {
     const id = argParts[0]?.trim();
     const note = argParts.slice(1).join(" ").trim();
-    if (!id) {
-      await sendTelegramText(
-        env,
-        chatId,
-        cmd === "/resolve"
-          ? "Kullanım: <code>/resolve CRABDL-... [isteğe bağlı not]</code>"
-          : "Kullanım: <code>/reopen CRABDL-...</code>"
-      );
+    if (!id || (cmd === "/note" && !note)) {
+      const usageMap = {
+        "/resolve": "Kullanım: <code>/resolve CRABDL-... [isteğe bağlı not]</code>",
+        "/reopen": "Kullanım: <code>/reopen CRABDL-...</code>",
+        "/triage": "Kullanım: <code>/triage CRABDL-... [isteğe bağlı not]</code>",
+        "/wontfix": "Kullanım: <code>/wontfix CRABDL-... [isteğe bağlı not]</code>",
+        "/note": "Kullanım: <code>/note CRABDL-... İncelemeye alındı, yama hazırlanıyor</code>",
+      };
+      await sendTelegramText(env, chatId, usageMap[cmd]);
       return jsonResp({ ok: true });
     }
-    const nextStatus = cmd === "/resolve" ? "resolved" : "new";
-    const updated = await updateReportStatus(
-      env.DB,
-      id,
-      nextStatus,
-      cmd === "/resolve" ? note : ""
-    );
+
+    const existingRec = await getReportById(env.DB, id);
+    if (!existingRec) {
+      await sendTelegramText(env, chatId, `Rapor bulunamadı: <code>${escapeHtml(id)}</code>`);
+      return jsonResp({ ok: true });
+    }
+
+    const nextStatus =
+      cmd === "/resolve"
+        ? "resolved"
+        : cmd === "/reopen"
+          ? "new"
+          : cmd === "/triage"
+            ? "triaging"
+            : cmd === "/wontfix"
+              ? "wontfix"
+              : existingRec.status || "triaging";
+
+    const nextNote = cmd === "/reopen" ? "" : note ? note : null;
+    const updated = await updateReportStatus(env.DB, id, nextStatus, nextNote);
     if (!updated) {
       await sendTelegramText(env, chatId, `Rapor bulunamadı: <code>${escapeHtml(id)}</code>`);
       return jsonResp({ ok: true });
@@ -884,12 +1227,15 @@ async function handleAdminRoutes(request, url, env, ctx) {
         { command: "report", description: "Rapor detay kartını aç" },
         { command: "json", description: "Raporun ham JSON dosyasını indir" },
         { command: "search", description: "Raporlarda arama yap" },
+        { command: "triage", description: "Raporu incelemeye al ve not ekle" },
+        { command: "note", description: "Kullanıcının göreceği durum notunu yaz" },
         { command: "resolve", description: "Raporu çözüldü olarak kapat" },
+        { command: "wontfix", description: "Raporu reddet / kapat" },
         { command: "reopen", description: "Raporu yeniden aç" },
         { command: "help", description: "Komut listesini göster" },
       ],
     });
-    return jsonResp({ ok: true, webhook_url: webhookUrl, commands_registered: 9 });
+    return jsonResp({ ok: true, webhook_url: webhookUrl, commands_registered: 12 });
   }
 
   const jsonMatch = path.match(/^\/v1\/admin\/reports\/([A-Za-z0-9_-]+)\/json$/);
@@ -968,6 +1314,10 @@ export default {
 
       if (request.method === "POST" && url.pathname === "/v1/reports") {
         return await handleIngestReport(request, env, ctx);
+      }
+
+      if (request.method === "POST" && url.pathname === "/v1/reports/status") {
+        return await handleReportStatusLookup(request, env, ctx);
       }
 
       if (request.method === "POST" && url.pathname === "/telegram/webhook") {

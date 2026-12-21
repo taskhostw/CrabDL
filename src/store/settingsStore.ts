@@ -11,7 +11,7 @@ interface SettingsState {
 }
 
 export const defaultSettings: AppSettings = {
-  schema_version: 7,
+  schema_version: 8,
   download_dir: "",
   theme: "dark",
   concurrent_downloads: 3,
@@ -37,9 +37,10 @@ export const defaultSettings: AppSettings = {
   bridge_port: 47821,
   bridge_token: "",
   use_browser_cookies: false,
-  launch_at_startup: false,
+  launch_at_startup: true,
   start_minimized: true,
   close_to_tray: true,
+  minimize_to_tray: true,
   ram_saver: true,
   bug_report_remote_enabled: true,
   bug_report_endpoint: "",

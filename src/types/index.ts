@@ -311,6 +311,7 @@ export interface VerifiedUpdateResult {
 
 export interface EngineUpdateResult {
   updated: boolean;
+  status?: "updated" | "up_to_date" | "installed" | string;
   previous_version: string | null;
   current_version: string | null;
   message: string;
@@ -420,6 +421,46 @@ export interface BugReportReceipt {
   markdown: string;
 }
 
+export type BugReportStatus =
+  | "new"
+  | "triaging"
+  | "resolved"
+  | "wontfix"
+  | "local_saved";
+
+export interface SubmittedBugReport {
+  report_id: string;
+  category: BugReportCategory | string;
+  severity: BugReportSeverity | string;
+  title: string;
+  description: string;
+  steps_to_reproduce: string;
+  delivery: "remote_api" | "local_saved" | string;
+  status: BugReportStatus | string;
+  resolution_note: string;
+  saved_path: string | null;
+  github_issue_url: string | null;
+  markdown: string;
+  app_version: string;
+  created_at_ms: number;
+  updated_at_ms: number;
+  last_synced_at_ms: number | null;
+  trackable: boolean;
+}
+
+export interface BugReportQuotaStatus {
+  cooldown_remaining_sec: number;
+  cooldown_total_sec: number;
+  daily_used: number;
+  daily_limit: number;
+  daily_remaining: number;
+}
+
+export interface SubmittedReportsOverview {
+  reports: SubmittedBugReport[];
+  quota: BugReportQuotaStatus;
+}
+
 // ========================
 // Ayar Modeli (Schema v4)
 // ========================
@@ -457,6 +498,8 @@ export interface AppSettings {
   start_minimized: boolean;
   /** Kapat düğmesi pencereyi gizler, uygulama tepside çalışmaya devam eder. */
   close_to_tray: boolean;
+  /** Küçült düğmesi pencereyi görev çubuğu yerine sistem tepsisine gizler. */
+  minimize_to_tray: boolean;
   /** Gizliyken ve boştayken pencere bileşenini bellekten kaldır. */
   ram_saver: boolean;
   bug_report_remote_enabled: boolean;

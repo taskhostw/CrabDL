@@ -89,7 +89,7 @@ pub fn run() {
                     (
                         s.launch_at_startup,
                         s.start_minimized,
-                        s.close_to_tray && s.ram_saver,
+                        (s.close_to_tray || s.minimize_to_tray) && s.ram_saver,
                     )
                 })
                 .unwrap_or((false, true, false));
@@ -174,22 +174,44 @@ pub fn run() {
             commands::bug_report::collect_anonymous_diagnostics,
             commands::bug_report::submit_bug_report,
             commands::bug_report::export_bug_report,
+            commands::bug_report::get_submitted_bug_reports,
+            commands::bug_report::refresh_bug_report_statuses,
+            commands::bug_report::delete_submitted_bug_report,
         ])
         .on_window_event(|window, event| {
-            // Kapat düğmesi: tepside çalışmaya devam et (ayar açıksa)
+            // Kapat ve küçült düğmeleri: ayara göre sistem tepsisine gizle
             if window.label() == system::MAIN_LABEL {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                    let close_to_tray = window
-                        .app_handle()
-                        .state::<state::AppState>()
-                        .settings
-                        .lock()
-                        .map(|s| s.close_to_tray)
-                        .unwrap_or(false);
-                    if close_to_tray {
-                        api.prevent_close();
-                        system::hide_main_window(window.app_handle());
+                match event {
+                    tauri::WindowEvent::CloseRequested { api, .. } => {
+                        let close_to_tray = window
+                            .app_handle()
+                            .state::<state::AppState>()
+                            .settings
+                            .lock()
+                            .map(|s| s.close_to_tray)
+                            .unwrap_or(false);
+                        if close_to_tray {
+                            api.prevent_close();
+                            system::hide_main_window(window.app_handle());
+                        }
                     }
+                    tauri::WindowEvent::Resized(_) => {
+                        if window.is_visible().unwrap_or(false)
+                            && window.is_minimized().unwrap_or(false)
+                        {
+                            let minimize_to_tray = window
+                                .app_handle()
+                                .state::<state::AppState>()
+                                .settings
+                                .lock()
+                                .map(|s| s.minimize_to_tray)
+                                .unwrap_or(false);
+                            if minimize_to_tray {
+                                system::hide_main_window(window.app_handle());
+                            }
+                        }
+                    }
+                    _ => {}
                 }
             }
         })
@@ -202,7 +224,7 @@ pub fn run() {
                     .state::<state::AppState>()
                     .settings
                     .lock()
-                    .map(|s| s.close_to_tray)
+                    .map(|s| s.close_to_tray || s.minimize_to_tray)
                     .unwrap_or(false);
                 if code.is_none() && keep_running {
                     api.prevent_exit();

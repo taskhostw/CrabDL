@@ -57,7 +57,7 @@ fn settings_flags(app: &AppHandle) -> (bool, bool) {
     state
         .settings
         .lock()
-        .map(|s| (s.close_to_tray, s.ram_saver))
+        .map(|s| (s.close_to_tray || s.minimize_to_tray, s.ram_saver))
         .unwrap_or((false, false))
 }
 

@@ -18,7 +18,8 @@ vi.mock("@tauri-apps/plugin-shell", () => ({
 import App from "@/App";
 import { HistoryView } from "@/components/history/HistoryView";
 import { TrimmerView } from "@/components/trimmer/TrimmerView";
-import { SettingsPanel } from "@/components/settings/SettingsPanel";
+import { SettingsPanel, rateLimitToStepIndex } from "@/components/settings/SettingsPanel";
+import { FaqView } from "@/components/faq/FaqView";
 import { BugReportView } from "@/components/bugreport/BugReportView";
 import { EngineHealthBannerView } from "@/components/common/EngineHealthBanner";
 import { SplashScreen } from "@/components/common/SplashScreen";
@@ -30,7 +31,7 @@ describe("App UI Render Smoke Testleri (Zustand v5 & Tüm Sekmeler)", () => {
     expect(html).not.toContain("Arayüzde beklenmeyen bir hata oluştu");
     expect(html).toContain("CrabDL");
     expect(html).toContain("/crabdl-mascot.png");
-    expect(html).toContain("Bağlantı çözümle");
+    expect(html).toContain("Bağlantı Çözümle");
   });
 
   it("SplashScreen açılış yükleme ekranı transparan yengeç maskotunu gösterir ve gizlenince boş döner", () => {
@@ -59,12 +60,12 @@ describe("App UI Render Smoke Testleri (Zustand v5 & Tüm Sekmeler)", () => {
 
   it("Geçmiş ekranı hatasız render edilir", () => {
     const html = renderToString(React.createElement(HistoryView));
-    expect(html).toContain("Henüz indirme geçmişi yok");
+    expect(html).toContain("Henüz İndirme Geçmişi Yok");
   });
 
   it("Medya Kırpıcı ekranı hatasız render edilir", () => {
     const html = renderToString(React.createElement(TrimmerView));
-    expect(html).toContain("Medya kırpıcı");
+    expect(html).toContain("Medya Kırpıcı");
     expect(html).toContain("Medya dosyası seç");
   });
 
@@ -75,36 +76,83 @@ describe("App UI Render Smoke Testleri (Zustand v5 & Tüm Sekmeler)", () => {
     expect(generalHtml).toContain("Adlandırma");
     expect(generalHtml).toContain("Tarayıcı ve Ağ");
     expect(generalHtml).toContain("Motor ve Sistem");
-    expect(generalHtml).toContain("Görünüm ve dil");
+    expect(generalHtml).toContain("Görünüm ve Dil");
+    expect(generalHtml).toContain("Sistem ve Başlangıç");
+    expect(generalHtml).toContain("Küçültünce tepsiye gönder");
 
     const downloadsHtml = renderToString(
       React.createElement(SettingsPanel, { initialTab: "downloads" })
     );
-    expect(downloadsHtml).toContain("Varsayılan kalite ve biçim");
-    expect(downloadsHtml).toContain("Varsayılan ses kalitesi (tüm platformlar)");
+    expect(downloadsHtml).toContain("Varsayılan Kalite ve Biçim");
+    expect(downloadsHtml).toContain("Varsayılan Ses Kalitesi (Tüm Platformlar)");
+    expect(downloadsHtml).toContain("İndirme Ayarları");
+    expect(downloadsHtml).toContain("İçerik İşleme");
 
     const namingHtml = renderToString(
       React.createElement(SettingsPanel, { initialTab: "naming" })
     );
-    expect(namingHtml).toContain("Dosya adlandırma");
+    expect(namingHtml).toContain("Dosya Adlandırma");
+    expect(namingHtml).toContain("Canlı Önizleme");
+    expect(namingHtml).toContain("Dosya Adı Blokları");
+    expect(namingHtml).toContain("Blok Ekle (Birleştirmek İçin Tıklayın)");
+    expect(namingHtml).toContain("Sezen Aksu");
 
     const bridgeHtml = renderToString(
       React.createElement(SettingsPanel, { initialTab: "bridge" })
     );
-    expect(bridgeHtml).toContain("Tarayıcı eklentisi bağlantısı");
-    expect(bridgeHtml).toContain("Ağ ve hız sınırı");
+    expect(bridgeHtml).toContain("Tarayıcı Eklentisi Bağlantısı");
+    expect(bridgeHtml).toContain("Ağ ve Hız Sınırı");
+    expect(bridgeHtml).toContain('id="rate-limit-slider"');
+    expect(bridgeHtml).toContain("Sınırsız");
 
     const systemHtml = renderToString(
       React.createElement(SettingsPanel, { initialTab: "system" })
     );
+    expect(systemHtml).toContain("Güncellemeler ve İndirme Motoru");
     expect(systemHtml).toContain("Motorları onar veya yeniden kur");
-    expect(systemHtml).toContain("Sistem tanılaması");
+    expect(systemHtml).toContain("Sistem Tanılaması");
+    expect(systemHtml).toContain("yalnızca burada görünen anonim teknik bilgiler paylaşılır");
+    expect(systemHtml).not.toContain("https://example.com/reports");
   });
 
-  it("Hata Bildirimi ekranı hatasız render edilir", () => {
+  it("hız sınırı kaydırıcı eşlemesi standart ve özel değerleri doğru çözer", () => {
+    expect(rateLimitToStepIndex("")).toEqual({ index: 0, isCustom: false });
+    expect(rateLimitToStepIndex("500K")).toEqual({ index: 1, isCustom: false });
+    expect(rateLimitToStepIndex("5M")).toEqual({ index: 4, isCustom: false });
+    expect(rateLimitToStepIndex("100m")).toEqual({ index: 8, isCustom: false });
+    expect(rateLimitToStepIndex("3M")).toEqual({ index: 3, isCustom: true });
+  });
+
+  it("Hata Bildirimi ekranı öncelik renkleri, yeni rapor ve gönderilen raporlarım sekmeleriyle hatasız render edilir", () => {
     const html = renderToString(React.createElement(BugReportView));
-    expect(html).toContain("Hata bildir veya iyileştirme öner");
-    expect(html).toContain("Anonim tanılama önizlemesi");
+    expect(html).toContain("Yeni Rapor");
+    expect(html).toContain("Gönderilen Raporlarım");
+    expect(html).toContain("Hata Bildir veya İyileştirme Öner");
+    expect(html).toContain("Anonim Tanılama Önizlemesi");
+    expect(html).toContain("Sorunun Oluşma Adımları (İsteğe Bağlı)");
+    expect(html).not.toContain("Yeniden oluşturma adımları");
+    expect(html).toContain("bg-emerald-500");
+    expect(html).toContain("bg-amber-500");
+    expect(html).toContain("bg-orange-500");
+    expect(html).toContain("bg-rose-500");
+    expect(html).not.toContain("Günlük kalan hak:");
+
+    const submittedHtml = renderToString(
+      React.createElement(BugReportView, { initialTab: "submitted" })
+    );
+    expect(submittedHtml).toContain("Gönderilen Raporlar ve Canlı Durum");
+    expect(submittedHtml).toContain("Henüz Gönderilmiş Rapor Yok");
+  });
+
+  it("SSS (FAQ) ekranı tüm kategoriler ve arama çubuğuyla hatasız render edilir", () => {
+    const html = renderToString(React.createElement(FaqView));
+    expect(html).toContain("Sıkça Sorulan Sorular");
+    expect(html).toContain("Başlangıç");
+    expect(html).toContain("İndirme");
+    expect(html).toContain("Eklenti");
+    expect(html).toContain("Çerezler");
+    expect(html).toContain("CrabDL nedir ve hangi platformları destekler?");
+    expect(html).toContain("Aradığınız Cevabı Bulamadınız mı?");
   });
 
   it("EngineHealthBannerView eksik motorda kurulum şeridini, hazır motorda boş sonucu döner", () => {

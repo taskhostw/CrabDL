@@ -94,6 +94,31 @@ export async function sha256Hex(text) {
 }
 
 /**
+ * Aynı rapor içeriğinin tekrar gönderilmesini engellemek için normalleştirilmiş parmak izi üretir.
+ */
+export async function computeReportFingerprint(category, title, description, steps = "") {
+  const norm = (s) =>
+    String(s ?? "")
+      .replace(/[İı]/g, "i")
+      .toLowerCase()
+      .replace(/\u0307/g, "")
+      .trim()
+      .replace(/\s+/g, " ");
+  const canonical = `${norm(category)}\n${norm(title)}\n${norm(description)}\n${norm(steps)}`;
+  return sha256Hex(`crabdl-dup:${canonical}`);
+}
+
+export function sanitizeClientId(raw) {
+  const s = typeof raw === "string" ? raw.trim() : "";
+  return /^[A-Za-z0-9_-]{16,96}$/.test(s) ? s : "";
+}
+
+export function sanitizeTrackingToken(raw) {
+  const s = typeof raw === "string" ? raw.trim() : "";
+  return /^[a-fA-F0-9]{32,128}$/.test(s) ? s.toLowerCase() : "";
+}
+
+/**
  * Sabit zamanlı gizli anahtar karşılaştırması (uzunluk bilgisini sızdırmamak için önce SHA-256 özetler).
  */
 export async function timingSafeEqualStr(provided, expected) {
@@ -512,7 +537,7 @@ export function formatTelegramReportHtml(record) {
   }
 
   if (record.resolution_note) {
-    lines.push(`<b>Çözüm Notu:</b> ${escapeHtml(clip(record.resolution_note, 300))}`);
+    lines.push(`<b>Çözüm / Cevap:</b> ${escapeHtml(clip(record.resolution_note, 800))}`);
   }
 
   return clip(`${lines.join("\n")}${recentLines}`, 3950);
@@ -524,11 +549,18 @@ export function formatTelegramReportHtml(record) {
 export function buildReportInlineKeyboard(record) {
   const id = record.report_id;
   const rows = [];
+  const hasNote = Boolean(record.resolution_note && String(record.resolution_note).trim());
 
   if (record.status === "resolved" || record.status === "wontfix") {
     rows.push([
       { text: "📄 JSON İndir", callback_data: `cb:json:${id}` },
       { text: "🔄 Yeniden Aç", callback_data: `cb:st:new:${id}` },
+    ]);
+    rows.push([
+      {
+        text: hasNote ? "✏️ Cevabı Düzenle" : "💬 Çözüme Cevap Yaz",
+        callback_data: `cb:reply:note:${id}`,
+      },
     ]);
   } else {
     rows.push([
@@ -539,6 +571,13 @@ export function buildReportInlineKeyboard(record) {
     ]);
     rows.push([
       { text: "✅ Çözüldü", callback_data: `cb:st:resolved:${id}` },
+      { text: "💬 Cevapla & Çöz", callback_data: `cb:reply:resolve:${id}` },
+    ]);
+    rows.push([
+      {
+        text: hasNote ? "✏️ Cevabı Düzenle" : "💬 Cevap Ekle",
+        callback_data: `cb:reply:note:${id}`,
+      },
       { text: "🚫 Reddet", callback_data: `cb:st:wontfix:${id}` },
     ]);
   }
@@ -664,6 +703,13 @@ export function parseCallbackData(raw) {
   if (parts[1] === "st" && VALID_STATUSES.includes(parts[2]) && parts[3]) {
     return { action: "status", status: parts[2], reportId: parts[3] };
   }
+  if (
+    parts[1] === "reply" &&
+    (parts[2] === "resolve" || parts[2] === "note") &&
+    parts[3]
+  ) {
+    return { action: "reply", mode: parts[2], reportId: parts[3] };
+  }
   if (parts[1] === "list" && parts[2]) {
     const page = Math.max(0, Number.parseInt(parts[3] || "0", 10) || 0);
     return { action: "list", filter: parts[2], page };
@@ -682,8 +728,13 @@ export function formatTelegramHelpHtml() {
     "/report &lt;CRABDL-ID&gt; : Tek raporun tam detay kartını aç",
     "/json &lt;CRABDL-ID&gt; : Raporun ham .json dosyasını indir",
     "/search &lt;kelime&gt; : Başlık, açıklama, sürüm veya hata kaydında ara",
+    "/triage &lt;CRABDL-ID&gt; [not] : İncelemeye al ve isteğe bağlı kullanıcı notu yaz",
+    "/note &lt;CRABDL-ID&gt; &lt;not&gt; : Raporun durum notunu güncelle (uygulamada görünür)",
     "/resolve &lt;CRABDL-ID&gt; [not] : Çözüldü işaretle ve GitHub Issue'yu kapat",
+    "/wontfix &lt;CRABDL-ID&gt; [not] : Kapat/reddet ve isteğe bağlı not bırak",
     "/reopen &lt;CRABDL-ID&gt; : Raporu ve GitHub Issue'yu yeniden aç",
     "/help : Bu yardım menüsü",
+    "",
+    "<b>Hızlı cevap:</b> Herhangi bir rapor kartını doğrudan <b>Yanıtla</b> ile cevaplayabilir veya karttaki <b>Cevapla &amp; Çöz</b> / <b>Çözüme Cevap Yaz</b> düğmesine dokunabilirsiniz.",
   ].join("\n");
 }

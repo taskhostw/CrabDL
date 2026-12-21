@@ -31,8 +31,13 @@ import {
   Wrench,
   Power,
   Rocket,
+  Minimize2,
   PanelBottomClose,
   MemoryStick,
+  Gauge,
+  AlertCircle,
+  CheckCircle2,
+  Info,
   EyeOff,
   FolderTree,
   ClipboardPaste,
@@ -84,6 +89,43 @@ const AUDIO_FORMAT_OPTIONS = [
   { value: "m4a", label: "M4A" },
   { value: "wav", label: "WAV" },
 ] as const;
+
+export const SPEED_LIMIT_STEPS = [
+  { value: "", bytes: 0, tr: "Sınırsız", en: "Unlimited" },
+  { value: "500K", bytes: 500_000, tr: "500 KB/sn", en: "500 KB/s" },
+  { value: "1M", bytes: 1_000_000, tr: "1 MB/sn", en: "1 MB/s" },
+  { value: "2M", bytes: 2_000_000, tr: "2 MB/sn", en: "2 MB/s" },
+  { value: "5M", bytes: 5_000_000, tr: "5 MB/sn", en: "5 MB/s" },
+  { value: "10M", bytes: 10_000_000, tr: "10 MB/sn", en: "10 MB/s" },
+  { value: "20M", bytes: 20_000_000, tr: "20 MB/sn", en: "20 MB/s" },
+  { value: "50M", bytes: 50_000_000, tr: "50 MB/sn", en: "50 MB/s" },
+  { value: "100M", bytes: 100_000_000, tr: "100 MB/sn", en: "100 MB/s" },
+] as const;
+
+/** Kayıtlı hız sınırı değerini (`""`, `"5M"`, `"500K"`) en yakın kaydırıcı adımına eşler. */
+export function rateLimitToStepIndex(raw: string): { index: number; isCustom: boolean } {
+  const cleaned = raw.trim().toUpperCase();
+  if (!cleaned) return { index: 0, isCustom: false };
+  const exact = SPEED_LIMIT_STEPS.findIndex((s) => s.value === cleaned);
+  if (exact >= 0) return { index: exact, isCustom: false };
+
+  const m = cleaned.match(/^(\d+(?:\.\d+)?)\s*([KMG]?)$/);
+  if (!m) return { index: 0, isCustom: true };
+  const num = Number(m[1]);
+  const unit = m[2];
+  const mult = unit === "G" ? 1_000_000_000 : unit === "M" ? 1_000_000 : unit === "K" ? 1_000 : 1;
+  const bytes = num * mult;
+  let bestIdx = 1;
+  let bestDiff = Infinity;
+  for (let i = 1; i < SPEED_LIMIT_STEPS.length; i++) {
+    const diff = Math.abs(SPEED_LIMIT_STEPS[i].bytes - bytes);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestIdx = i;
+    }
+  }
+  return { index: bestIdx, isCustom: true };
+}
 
 const SETTINGS_TABS: {
   id: SettingsTab;
@@ -183,37 +225,31 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
   };
 
   const [manifestDraft, setManifestDraft] = useState(settings.update_manifest_url);
-  const [rateLimitDraft, setRateLimitDraft] = useState(settings.download_rate_limit);
   const [proxyDraft, setProxyDraft] = useState(settings.proxy_url);
   const [subLangsDraft, setSubLangsDraft] = useState(settings.subtitle_langs);
   const [bridgePortDraft, setBridgePortDraft] = useState(String(settings.bridge_port));
-  const [bugEndpointDraft, setBugEndpointDraft] = useState(settings.bug_report_endpoint);
-  const [bugRepoDraft, setBugRepoDraft] = useState(settings.bug_report_repo);
 
   const [copiedToken, setCopiedToken] = useState(false);
   const [copiedPair, setCopiedPair] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updatingEngine, setUpdatingEngine] = useState(false);
-  const [updateMsg, setUpdateMsg] = useState<string | null>(null);
+  const [updateFeedback, setUpdateFeedback] = useState<{
+    tone: "info" | "success" | "error";
+    text: string;
+  } | null>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticsInfo | null>(null);
   const [loadingDiag, setLoadingDiag] = useState(false);
 
   useEffect(() => {
     setManifestDraft(settings.update_manifest_url);
-    setRateLimitDraft(settings.download_rate_limit);
     setProxyDraft(settings.proxy_url);
     setSubLangsDraft(settings.subtitle_langs);
     setBridgePortDraft(String(settings.bridge_port));
-    setBugEndpointDraft(settings.bug_report_endpoint);
-    setBugRepoDraft(settings.bug_report_repo);
   }, [
     settings.update_manifest_url,
-    settings.download_rate_limit,
     settings.proxy_url,
     settings.subtitle_langs,
     settings.bridge_port,
-    settings.bug_report_endpoint,
-    settings.bug_report_repo,
   ]);
 
   const loadDiagnostics = async () => {
@@ -277,7 +313,7 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
 
   const handleCheckUpdates = async () => {
     setCheckingUpdate(true);
-    setUpdateMsg(null);
+    setUpdateFeedback(null);
     try {
       if (manifestDraft !== settings.update_manifest_url) {
         await handleUpdate("update_manifest_url", manifestDraft.trim());
@@ -285,12 +321,24 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
       const info = await checkForUpdates();
       setUpdateInfo(info);
       if (info.available && info.latest_version) {
-        setUpdateMsg(t("update.available", { version: info.latest_version }));
+        setUpdateFeedback({
+          tone: "info",
+          text: t("update.available", { version: info.latest_version }),
+        });
       } else {
-        setUpdateMsg(t("settings.upToDate", { version: info.current_version }));
+        setUpdateFeedback({
+          tone: "success",
+          text: t("settings.upToDate", { version: info.current_version }),
+        });
       }
     } catch (err) {
-      setUpdateMsg(formatError(err, settings.language));
+      reportError("settings.checkUpdates", err, { silent: true });
+      setUpdateFeedback({
+        tone: "error",
+        text: t("settings.checkUpdateError", {
+          error: formatError(err, settings.language),
+        }),
+      });
     } finally {
       setCheckingUpdate(false);
     }
@@ -298,16 +346,43 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
 
   const handleUpdateEngine = async () => {
     setUpdatingEngine(true);
-    setUpdateMsg(null);
+    setUpdateFeedback(null);
     try {
       const res = await updateYtDlp();
-      setUpdateMsg(res.message);
+      const curr = res?.current_version?.trim() || "";
+      const prev = res?.previous_version?.trim() || "";
+      let text: string;
+
+      if (res?.status === "installed") {
+        text = curr
+          ? t("settings.engineInstalled", { version: curr })
+          : t("settings.engineInstalledNoVer");
+      } else if (res?.status === "updated" || res?.updated) {
+        text =
+          prev && curr && prev !== curr
+            ? t("settings.engineUpdatedFrom", { prev, version: curr })
+            : curr
+            ? t("settings.engineUpdated", { version: curr })
+            : t("settings.engineUpdatedNoVer");
+      } else {
+        text = curr
+          ? t("settings.engineUpToDate", { version: curr })
+          : t("settings.engineUpToDateNoVer");
+      }
+
+      setUpdateFeedback({ tone: "success", text });
       await loadDiagnostics();
       checkEngineHealth()
         .then((h) => setEngineHealth(h))
         .catch(() => undefined);
     } catch (err) {
-      setUpdateMsg(formatError(err, settings.language));
+      reportError("settings.updateEngine", err, { silent: true });
+      setUpdateFeedback({
+        tone: "error",
+        text: t("settings.engineUpdateError", {
+          error: formatError(err, settings.language),
+        }),
+      });
     } finally {
       setUpdatingEngine(false);
     }
@@ -316,14 +391,20 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
   const handleRepairEngines = async () => {
     setIsInstallingEngines(true);
     setEngineInstallProgress(null);
-    setUpdateMsg(null);
+    setUpdateFeedback(null);
     try {
       const health = await installMissingEngines(["yt-dlp", "ffmpeg"]);
       setEngineHealth(health);
-      setUpdateMsg(t("settings.repairSuccess"));
+      setUpdateFeedback({ tone: "success", text: t("settings.repairSuccess") });
       await loadDiagnostics();
     } catch (err) {
-      setUpdateMsg(formatError(err, settings.language));
+      reportError("settings.repairEngines", err, { silent: true });
+      setUpdateFeedback({
+        tone: "error",
+        text: t("settings.repairError", {
+          error: formatError(err, settings.language),
+        }),
+      });
     } finally {
       setIsInstallingEngines(false);
     }
@@ -493,6 +574,13 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
                   onToggle={() => handleUpdate("start_minimized", !settings.start_minimized)}
                 />
                 <ToggleRow
+                  title={t("settings.system.minimizeTray")}
+                  desc={t("settings.system.minimizeTray.desc")}
+                  icon={Minimize2}
+                  checked={settings.minimize_to_tray}
+                  onToggle={() => handleUpdate("minimize_to_tray", !settings.minimize_to_tray)}
+                />
+                <ToggleRow
                   title={t("settings.system.tray")}
                   desc={t("settings.system.tray.desc")}
                   icon={PanelBottomClose}
@@ -503,8 +591,8 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
                   title={t("settings.system.ram")}
                   desc={t("settings.system.ram.desc")}
                   icon={MemoryStick}
-                  checked={settings.ram_saver && settings.close_to_tray}
-                  disabled={!settings.close_to_tray}
+                  checked={settings.ram_saver && (settings.close_to_tray || settings.minimize_to_tray)}
+                  disabled={!settings.close_to_tray && !settings.minimize_to_tray}
                   onToggle={() => handleUpdate("ram_saver", !settings.ram_saver)}
                 />
               </div>
@@ -881,26 +969,75 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
                   </h3>
                 </div>
 
-                <div className="space-y-3.5">
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium text-muted-foreground">
-                      {t("settings.rateLimit")}
-                    </label>
-                    <input
-                      type="text"
-                      value={rateLimitDraft}
-                      onChange={(e) => setRateLimitDraft(e.target.value)}
-                      onBlur={() => {
-                        if (rateLimitDraft.trim() !== settings.download_rate_limit) {
-                          handleUpdate("download_rate_limit", rateLimitDraft.trim());
-                        }
-                      }}
-                      placeholder={t("settings.rateLimit.placeholder")}
-                      className="field-input font-mono text-xs"
-                    />
-                  </div>
+                <div className="space-y-4">
+                  {(() => {
+                    const { index: speedIdx, isCustom } = rateLimitToStepIndex(
+                      settings.download_rate_limit
+                    );
+                    const activeStep = SPEED_LIMIT_STEPS[speedIdx];
+                    const badgeLabel = isCustom
+                      ? t("settings.rateLimit.custom", {
+                          value: settings.download_rate_limit,
+                        })
+                      : settings.language === "tr"
+                      ? activeStep.tr
+                      : activeStep.en;
+                    return (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <label
+                              htmlFor="rate-limit-slider"
+                              className="text-xs font-medium text-foreground"
+                            >
+                              {t("settings.rateLimit")}
+                            </label>
+                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                              {t("settings.rateLimit.desc")}
+                            </p>
+                          </div>
+                          <span
+                            className={cn(
+                              "num inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold shrink-0",
+                              speedIdx === 0 && !isCustom
+                                ? "border-border bg-secondary/70 text-muted-foreground"
+                                : "border-primary/35 bg-primary/12 text-primary"
+                            )}
+                          >
+                            <Gauge size={12} />
+                            {badgeLabel}
+                          </span>
+                        </div>
 
-                  <div className="space-y-1">
+                        <input
+                          id="rate-limit-slider"
+                          type="range"
+                          min={0}
+                          max={SPEED_LIMIT_STEPS.length - 1}
+                          step={1}
+                          value={speedIdx}
+                          onChange={(e) => {
+                            const nextIdx = Number(e.target.value);
+                            const nextStep = SPEED_LIMIT_STEPS[nextIdx];
+                            if (nextStep) {
+                              handleUpdate("download_rate_limit", nextStep.value);
+                            }
+                          }}
+                          className="w-full accent-primary cursor-pointer"
+                        />
+
+                        <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground select-none">
+                          <span>{t("settings.rateLimit.unlimited")}</span>
+                          <span>2 MB</span>
+                          <span>10 MB</span>
+                          <span>50 MB</span>
+                          <span>100 MB</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  <div className="space-y-1 border-t border-border/60 pt-3">
                     <label className="text-xs font-medium text-muted-foreground">
                       {t("settings.proxy")}
                     </label>
@@ -1008,14 +1145,31 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
                 </button>
               </div>
 
-              {updateMsg && (
-                <p className="panel-inset px-3 py-2 text-xs text-muted-foreground break-words">
-                  {updateMsg}
-                </p>
+              {updateFeedback && (
+                <div
+                  role={updateFeedback.tone === "error" ? "alert" : "status"}
+                  className={cn(
+                    "flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs break-words",
+                    updateFeedback.tone === "error"
+                      ? "border-destructive/35 bg-destructive/10 text-destructive"
+                      : updateFeedback.tone === "success"
+                      ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                      : "border-primary/35 bg-primary/10 text-foreground"
+                  )}
+                >
+                  {updateFeedback.tone === "error" ? (
+                    <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                  ) : updateFeedback.tone === "success" ? (
+                    <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
+                  ) : (
+                    <Info size={14} className="mt-0.5 shrink-0 text-primary" />
+                  )}
+                  <span>{updateFeedback.text}</span>
+                </div>
               )}
 
-              {/* Hata Raporu Sunucu / Repo Ayarları */}
-              <div className="border-t border-border pt-4 space-y-3">
+              {/* Hata Raporu İletimi */}
+              <div className="border-t border-border pt-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Bug size={14} className="text-primary" />
@@ -1044,63 +1198,30 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
                     )
                   }
                 />
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">
-                      {t("settings.bugEndpoint")}
-                    </label>
-                    <input
-                      type="url"
-                      value={bugEndpointDraft}
-                      onChange={(e) => setBugEndpointDraft(e.target.value)}
-                      onBlur={() => {
-                        if (bugEndpointDraft.trim() !== settings.bug_report_endpoint) {
-                          handleUpdate("bug_report_endpoint", bugEndpointDraft.trim());
-                        }
-                      }}
-                      placeholder="https://example.com/reports"
-                      className="field-input text-xs font-mono"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">
-                      {t("settings.bugRepo")}
-                    </label>
-                    <input
-                      type="text"
-                      value={bugRepoDraft}
-                      onChange={(e) => setBugRepoDraft(e.target.value)}
-                      onBlur={() => {
-                        if (bugRepoDraft.trim() !== settings.bug_report_repo) {
-                          handleUpdate("bug_report_repo", bugRepoDraft.trim());
-                        }
-                      }}
-                      placeholder="kullanici/depo"
-                      className="field-input text-xs font-mono"
-                    />
-                  </div>
-                </div>
               </div>
             </section>
 
             {/* Sistem Tanılaması */}
             <section className="panel p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="icon-tile h-8 w-8 rounded-lg">
-                    <Cpu size={15} />
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2.5">
+                    <div className="icon-tile h-8 w-8 rounded-lg">
+                      <Cpu size={15} />
+                    </div>
+                    <h3 className="text-sm font-semibold text-foreground">
+                      {t("settings.diagnostics")}
+                    </h3>
                   </div>
-                  <h3 className="text-sm font-semibold text-foreground">
-                    {t("settings.diagnostics")}
-                  </h3>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {t("settings.diagnostics.privacyNotice")}
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={loadDiagnostics}
                   disabled={loadingDiag}
-                  className="btn-secondary py-1 text-xs"
+                  className="btn-secondary py-1 text-xs shrink-0"
                 >
                   <RefreshCw size={12} className={loadingDiag ? "animate-spin" : ""} />
                   {t("settings.diagnostics.refresh")}

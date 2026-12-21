@@ -52,6 +52,9 @@ function createMockD1() {
             "telegram_message_id",
             "resolution_note",
             "ip_hash",
+            "client_hash",
+            "content_hash",
+            "tracking_token_hash",
             "created_at",
             "updated_at",
           ];
@@ -103,6 +106,51 @@ function createMockD1() {
         if (sql.includes("SELECT * FROM reports WHERE report_id = ?1")) {
           const rec = reports.get(String(params[0]));
           return rec ? { ...rec } : null;
+        }
+        if (sql.includes("SELECT * FROM reports WHERE telegram_message_id = ?1")) {
+          const msgId = Number(params[0]);
+          const found = Array.from(reports.values()).find(
+            (r) => Number(r.telegram_message_id) === msgId
+          );
+          return found ? { ...found } : null;
+        }
+        if (sql.includes("WHERE content_hash = ?1 AND created_at >= ?2")) {
+          const [contentHash, sinceMs, p3, p4] = params as [string, number, string, string?];
+          const matches = Array.from(reports.values())
+            .filter((r) => {
+              if (r.content_hash !== contentHash || Number(r.created_at) < sinceMs) return false;
+              if (sql.includes("client_hash = ?3 OR ip_hash = ?4")) {
+                return r.client_hash === p3 || r.ip_hash === p4;
+              }
+              return r.ip_hash === p3;
+            })
+            .sort((a, b) => Number(b.created_at) - Number(a.created_at));
+          return matches[0] ? { ...matches[0] } : null;
+        }
+        if (sql.includes("SELECT MAX(created_at) AS last_at FROM reports")) {
+          const [p1, p2] = params as [string, string?];
+          const matches = Array.from(reports.values()).filter((r) =>
+            sql.includes("client_hash = ?1 OR ip_hash = ?2")
+              ? r.client_hash === p1 || r.ip_hash === p2
+              : r.ip_hash === p1
+          );
+          const lastAt = matches.reduce((max, r) => Math.max(max, Number(r.created_at || 0)), 0);
+          return { last_at: lastAt || null };
+        }
+        if (sql.includes("SELECT COUNT(*) AS count, MIN(created_at) AS oldest FROM reports")) {
+          const [hashVal, sinceMs] = params as [string, number];
+          const col = sql.includes("WHERE client_hash = ?1") ? "client_hash" : "ip_hash";
+          const matches = Array.from(reports.values()).filter(
+            (r) => r[col] === hashVal && Number(r.created_at) >= sinceMs
+          );
+          const oldest = matches.reduce(
+            (min, r) => Math.min(min, Number(r.created_at || Number.MAX_SAFE_INTEGER)),
+            Number.MAX_SAFE_INTEGER
+          );
+          return {
+            count: matches.length,
+            oldest: matches.length ? oldest : null,
+          };
         }
         if (sql.includes("SELECT COUNT(*) AS total FROM reports")) {
           return { total: reports.size };
@@ -285,9 +333,10 @@ describe("backend/report-worker: PII temizliği, D1, GitHub ve Telegram Bot", ()
 
     expect(res.status).toBe(201);
     const body = await res.json();
-    expect(body).toEqual({
+    expect(body).toMatchObject({
       ok: true,
       report_id: "CRABDL-1797800001000",
+      status: "new",
     });
 
     // D1 kaydı PII'siz ve GitHub/Telegram bağlantılı olmalı
@@ -319,26 +368,219 @@ describe("backend/report-worker: PII temizliği, D1, GitHub ve Telegram Bot", ()
     );
     expect(hugeRes.status).toBe(413);
 
-    // 4. Hız sınırı (max 2) aşıldığında 429 dönmeli
-    await worker.fetch(
+    // 4. Farklı içerik ama cooldown süresi dolmadığı için 429 cooldown dönmeli
+    const cooldownRes = await worker.fetch(
       new Request("https://crabdl-reports.crabdl-edge.workers.dev/v1/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json", "cf-connecting-ip": "1.2.3.4" },
-        body: JSON.stringify({ ...sampleSubmission, report_id: "CRABDL-1797800002000" }),
+        body: JSON.stringify({
+          ...sampleSubmission,
+          report_id: "CRABDL-1797800002000",
+          title: "Farklı bir sorun başlığı",
+          description: "Bu tamamen farklı bir test açıklamasıdır.",
+        }),
       }),
       env,
       ctx
     );
+    expect(cooldownRes.status).toBe(429);
+    const cooldownJson = await cooldownRes.json();
+    expect(cooldownJson.code).toBe("cooldown");
+    expect(cooldownJson.retry_after_sec).toBeGreaterThan(0);
+
+    // 5. Hız sınırı (max 2) aşıldığında 429 dönmeli
     const rlRes = await worker.fetch(
       new Request("https://crabdl-reports.crabdl-edge.workers.dev/v1/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json", "cf-connecting-ip": "1.2.3.4" },
-        body: JSON.stringify({ ...sampleSubmission, report_id: "CRABDL-1797800003000" }),
+        body: JSON.stringify({
+          ...sampleSubmission,
+          report_id: "CRABDL-1797800003000",
+          title: "Üçüncü deneme başlığı",
+          description: "Üçüncü deneme açıklaması uzun metin.",
+        }),
       }),
       env,
       ctx
     );
     expect(rlRes.status).toBe(429);
+  });
+
+  it("aynı rapor tekrarını (409), kullanıcı ID günlük kotasını (429) ve şifreli durum takibini (/v1/reports/status) doğrular", async () => {
+    const db = createMockD1();
+    const ctx = createCtx();
+    const kp = await crypto.subtle.generateKey(
+      { name: "ECDH", namedCurve: "P-256" },
+      true,
+      ["deriveBits"]
+    );
+    const pkcs8 = new Uint8Array(await crypto.subtle.exportKey("pkcs8", kp.privateKey));
+    const rawPub = new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey));
+    const toB64 = (u: Uint8Array) => {
+      let bin = "";
+      for (let i = 0; i < u.length; i++) bin += String.fromCharCode(u[i]);
+      return btoa(bin);
+    };
+    const privB64 = toB64(pkcs8);
+    const pubB64 = toB64(rawPub);
+
+    const env = {
+      DB: db,
+      REPORT_ENC_PRIVATE_KEY: `${privB64}\r\n`,
+      RATE_LIMIT_MAX_HITS: "20",
+      RATE_LIMIT_WINDOW_SEC: "600",
+      CLIENT_COOLDOWN_SEC: "60",
+      CLIENT_DAILY_LIMIT: "2",
+      IP_DAILY_LIMIT: "10",
+    };
+
+    const clientId = "client_user_alpha_1234567890";
+    const trackingToken = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789";
+
+    // 1. İlk şifreli rapor başarılı
+    const env1 = await core.encryptReportEnvelope(
+      {
+        ...sampleSubmission,
+        report_id: "CRABDL-TRK-0001",
+        client_id: clientId,
+        tracking_token: trackingToken,
+      },
+      pubB64
+    );
+    const r1 = await worker.fetch(
+      new Request("https://crabdl-reports.crabdl-edge.workers.dev/v1/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "cf-connecting-ip": "10.0.0.1" },
+        body: JSON.stringify(env1),
+      }),
+      env,
+      ctx
+    );
+    expect(r1.status).toBe(201);
+    const r1Json = await r1.json();
+    expect(r1Json).toMatchObject({
+      ok: true,
+      report_id: "CRABDL-TRK-0001",
+      status: "new",
+      daily_limit: 2,
+      daily_remaining: 1,
+    });
+    // Ham payload_json içinde client_id veya tracking_token bulunmamalı
+    const stored1 = db._reports.get("CRABDL-TRK-0001");
+    expect(String(stored1?.payload_json)).not.toContain(clientId);
+    expect(String(stored1?.payload_json)).not.toContain(trackingToken);
+
+    // 2. Aynı içerik farklı report_id ve farklı IP'den bile gelse client_id eşleşmesiyle 409 duplicate_report dönmeli
+    const dupEnv = await core.encryptReportEnvelope(
+      {
+        ...sampleSubmission,
+        report_id: "CRABDL-TRK-0002",
+        title: "  4K VIDEO   İNDİRİRKEN HATA OLUŞUYOR  ",
+        client_id: clientId,
+        tracking_token: "1111222233334444555566667777888811112222333344445555666677778888",
+      },
+      pubB64
+    );
+    const rDup = await worker.fetch(
+      new Request("https://crabdl-reports.crabdl-edge.workers.dev/v1/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "cf-connecting-ip": "10.0.0.2" },
+        body: JSON.stringify(dupEnv),
+      }),
+      env,
+      ctx
+    );
+    expect(rDup.status).toBe(409);
+    const rDupJson = await rDup.json();
+    expect(rDupJson.code).toBe("duplicate_report");
+    expect(rDupJson.existing_report_id).toBe("CRABDL-TRK-0001");
+
+    // 3. İlk raporun zamanını 2 dakika geriye çek -> 2. farklı rapor kabul edilmeli (limit 2/2)
+    stored1!.created_at = Date.now() - 120_000;
+    const env2 = await core.encryptReportEnvelope(
+      {
+        ...sampleSubmission,
+        report_id: "CRABDL-TRK-0003",
+        title: "İkinci farklı sorun",
+        description: "Spotify playlist çözümlemede kapak resmi gecikiyor.",
+        client_id: clientId,
+        tracking_token: "9999888877776666555544443333222299998888777766665555444433332222",
+      },
+      pubB64
+    );
+    const r2 = await worker.fetch(
+      new Request("https://crabdl-reports.crabdl-edge.workers.dev/v1/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "cf-connecting-ip": "10.0.0.3" },
+        body: JSON.stringify(env2),
+      }),
+      env,
+      ctx
+    );
+    expect(r2.status).toBe(201);
+    expect((await r2.json()).daily_remaining).toBe(0);
+
+    // 4. Cooldown geçse bile aynı client_id için 3. rapor günlük limitten (2) 429 daily_limit dönmeli
+    const stored2 = db._reports.get("CRABDL-TRK-0003");
+    stored2!.created_at = Date.now() - 120_000;
+    const env3 = await core.encryptReportEnvelope(
+      {
+        ...sampleSubmission,
+        report_id: "CRABDL-TRK-0004",
+        title: "Üçüncü farklı sorun",
+        description: "Kırpıcı ekranında GIF dışa aktarımı yavaş.",
+        client_id: clientId,
+        tracking_token: "aaaa1111bbbb2222cccc3333dddd4444aaaa1111bbbb2222cccc3333dddd4444",
+      },
+      pubB64
+    );
+    const r3 = await worker.fetch(
+      new Request("https://crabdl-reports.crabdl-edge.workers.dev/v1/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "cf-connecting-ip": "10.0.0.4" },
+        body: JSON.stringify(env3),
+      }),
+      env,
+      ctx
+    );
+    expect(r3.status).toBe(429);
+    expect((await r3.json()).code).toBe("daily_limit");
+
+    // 5. Durum güncellendikten sonra /v1/reports/status yalnızca doğru tracking_token ile durumu dönmeli
+    stored1!.status = "triaging";
+    stored1!.resolution_note = "İncelemeye alındı, yama hazırlanıyor.";
+    stored1!.updated_at = Date.now();
+
+    const statusPayload = await core.encryptReportEnvelope(
+      {
+        items: [
+          { report_id: "CRABDL-TRK-0001", tracking_token: trackingToken },
+          {
+            report_id: "CRABDL-TRK-0003",
+            tracking_token: "0000000000000000000000000000000000000000000000000000000000000000",
+          },
+        ],
+      },
+      pubB64
+    );
+    const stRes = await worker.fetch(
+      new Request("https://crabdl-reports.crabdl-edge.workers.dev/v1/reports/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "cf-connecting-ip": "10.0.0.1" },
+        body: JSON.stringify(statusPayload),
+      }),
+      env,
+      ctx
+    );
+    expect(stRes.status).toBe(200);
+    const stJson = await stRes.json();
+    expect(stJson.ok).toBe(true);
+    expect(stJson.reports).toHaveLength(1);
+    expect(stJson.reports[0]).toMatchObject({
+      report_id: "CRABDL-TRK-0001",
+      status: "triaging",
+      resolution_note: "İncelemeye alındı, yama hazırlanıyor.",
+    });
   });
 
   it("REPORT_ENC_PRIVATE_KEY tanımlıyken yalnızca ECDH+AES-256-GCM şifreli zarfları kabul eder", async () => {
@@ -394,7 +636,7 @@ describe("backend/report-worker: PII temizliği, D1, GitHub ve Telegram Bot", ()
     );
     await ctx.flush();
     expect(encRes.status).toBe(201);
-    expect(await encRes.json()).toEqual({ ok: true, report_id: "CRABDL-ENC-1001" });
+    expect(await encRes.json()).toMatchObject({ ok: true, report_id: "CRABDL-ENC-1001" });
     expect(db._reports.get("CRABDL-ENC-1001")).toBeDefined();
 
     // Bozulmuş şifreli zarf reddedilmeli
@@ -495,6 +737,112 @@ describe("backend/report-worker: PII temizliği, D1, GitHub ve Telegram Bot", ()
     );
     expect(jsonCb.status).toBe(200);
     expect(tgMethods).toContain("sendDocument");
+
+    // /triage komutu durumu triaging yapar ve geliştirici notunu kaydeder
+    const triageCmd = await worker.fetch(
+      new Request("https://crabdl-reports.crabdl-edge.workers.dev/telegram/webhook", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-telegram-bot-api-secret-token": "whsec_test_1234567890",
+        },
+        body: JSON.stringify({
+          message: {
+            chat: { id: 998877 },
+            text: `/triage ${normalized.report_id} İncelemeye alındı, yama yolda`,
+          },
+        }),
+      }),
+      env,
+      ctx
+    );
+    await ctx.flush();
+    expect(triageCmd.status).toBe(200);
+    expect(db._reports.get(normalized.report_id)?.status).toBe("triaging");
+    expect(db._reports.get(normalized.report_id)?.resolution_note).toBe(
+      "İncelemeye alındı, yama yolda"
+    );
+
+    // Cevapla & Çöz butonu ForceReply istemi gönderir, yanıtlanınca raporu çözer ve cevabı kaydeder
+    const replyBtn = await worker.fetch(
+      new Request("https://crabdl-reports.crabdl-edge.workers.dev/telegram/webhook", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-telegram-bot-api-secret-token": "whsec_test_1234567890",
+        },
+        body: JSON.stringify({
+          callback_query: {
+            id: "cq_reply",
+            data: `cb:reply:resolve:${normalized.report_id}`,
+            message: { message_id: 901, chat: { id: 998877 } },
+          },
+        }),
+      }),
+      env,
+      ctx
+    );
+    expect(replyBtn.status).toBe(200);
+    expect(tgMethods).toContain("sendMessage");
+
+    const replyMsg = await worker.fetch(
+      new Request("https://crabdl-reports.crabdl-edge.workers.dev/telegram/webhook", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-telegram-bot-api-secret-token": "whsec_test_1234567890",
+        },
+        body: JSON.stringify({
+          message: {
+            message_id: 950,
+            chat: { id: 998877 },
+            text: "v0.3.3 yamasında düzeltildi, güncelleyip tekrar deneyebilirsiniz.",
+            reply_to_message: {
+              message_id: 949,
+              text: `💬 Çözüm cevabını yazın (${normalized.report_id})\nBu mesajı yanıtladığınızda rapor Çözüldü olarak kapatılır.`,
+            },
+          },
+        }),
+      }),
+      env,
+      ctx
+    );
+    await ctx.flush();
+    expect(replyMsg.status).toBe(200);
+    expect(db._reports.get(normalized.report_id)?.status).toBe("resolved");
+    expect(db._reports.get(normalized.report_id)?.resolution_note).toBe(
+      "v0.3.3 yamasında düzeltildi, güncelleyip tekrar deneyebilirsiniz."
+    );
+
+    // Doğrudan orijinal rapor kartına Telegram'da yanıt verilince cevabı günceller
+    db._reports.get(normalized.report_id)!.telegram_message_id = 901;
+    const directReply = await worker.fetch(
+      new Request("https://crabdl-reports.crabdl-edge.workers.dev/telegram/webhook", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-telegram-bot-api-secret-token": "whsec_test_1234567890",
+        },
+        body: JSON.stringify({
+          message: {
+            message_id: 951,
+            chat: { id: 998877 },
+            text: "Ek not: FFmpeg 8.1 ile de doğrulandı.",
+            reply_to_message: {
+              message_id: 901,
+              text: "Rapor kartı metni",
+            },
+          },
+        }),
+      }),
+      env,
+      ctx
+    );
+    await ctx.flush();
+    expect(directReply.status).toBe(200);
+    expect(db._reports.get(normalized.report_id)?.resolution_note).toBe(
+      "Ek not: FFmpeg 8.1 ile de doğrulandı."
+    );
 
     // Çözüldü satır içi düğmesi -> D1 günceller, kartı düzenler ve GitHub Issue #42'yi kapatır
     const resolveCb = await worker.fetch(

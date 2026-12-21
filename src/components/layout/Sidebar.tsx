@@ -8,6 +8,7 @@ import {
   Bug,
   ChevronLeft,
   ChevronRight,
+  CircleHelp,
   Download,
   History,
   Plug,
@@ -52,6 +53,7 @@ export function Sidebar() {
 
   const UTILITY_NAV: NavItem[] = [
     { id: "settings", label: t("nav.settings"), icon: <Settings size={16} /> },
+    { id: "faq", label: t("nav.faq"), icon: <CircleHelp size={16} /> },
     { id: "bugreport", label: t("nav.bugreport"), icon: <Bug size={16} /> },
   ];
 

@@ -28,9 +28,12 @@
     }
   ],
   "vars": {
-    "GITHUB_REPO": "taskhostw/CrabDL",
+    "GITHUB_REPO": "taskhostw/CrabDL-reports",
     "RATE_LIMIT_MAX_HITS": "6",
-    "RATE_LIMIT_WINDOW_SEC": "600"
+    "RATE_LIMIT_WINDOW_SEC": "600",
+    "CLIENT_COOLDOWN_SEC": "600",
+    "CLIENT_DAILY_LIMIT": "5",
+    "IP_DAILY_LIMIT": "10"
   }
   // Gizli anahtarlar (ASLA buraya yazılmaz, Worker secret olarak tanımlanır):
   // - REPORT_ENC_PRIVATE_KEY (ECDH P-256 + AES-256-GCM zarf çözme PKCS#8 özel anahtarı)

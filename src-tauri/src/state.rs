@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use std::time::Instant;
 use tokio::sync::oneshot;
 
-pub const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 7;
+pub const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 8;
 pub const DEFAULT_BRIDGE_PORT: u16 = 47821;
 pub const DEFAULT_UPDATE_MANIFEST_URL: &str =
     "https://github.com/taskhostw/CrabDL/releases/latest/download/version.json";
@@ -248,6 +248,9 @@ pub struct Settings {
     /// Pencereyi kapatınca uygulama çıkmasın, tepside çalışmaya devam etsin (köprü, pano, indirmeler).
     #[serde(default = "default_false")]
     pub close_to_tray: bool,
+    /// Pencereyi simge durumuna küçültünce görev çubuğu yerine sistem tepsisine gizle.
+    #[serde(default = "default_false")]
+    pub minimize_to_tray: bool,
     /// RAM tasarrufu: tepsideyken ve boştayken pencere bileşenini bellekten kaldır (~150-300 MB).
     #[serde(default = "default_false")]
     pub ram_saver: bool,
@@ -295,10 +298,12 @@ impl Default for Settings {
             bridge_port: DEFAULT_BRIDGE_PORT,
             bridge_token: generate_bridge_token(),
             use_browser_cookies: false,
-            launch_at_startup: false,
+            // Yeni kurulumda Windows ile tepside başlama, tepsiye küçültme ve RAM tasarrufu açık gelir;
+            // eski settings.json dosyalarında alan yoksa serde varsayılanları korunur.
+            launch_at_startup: true,
             start_minimized: true,
-            // Yeni kurulumda tepsi ve RAM tasarrufu açık gelir, eski ayar dosyaları etkilenmez.
             close_to_tray: true,
+            minimize_to_tray: true,
             ram_saver: true,
             bug_report_remote_enabled: true,
             bug_report_endpoint: default_bug_report_endpoint(),
@@ -427,7 +432,12 @@ mod tests {
         assert!(!migrated.bridge_enabled);
         assert!(!migrated.use_browser_cookies);
         // Eski kullanıcıların davranışı değişmez: tepsi ve RAM tasarrufu kapalı, otomatik başlatma kapalı.
-        assert!(!migrated.close_to_tray && !migrated.ram_saver && !migrated.launch_at_startup);
+        assert!(
+            !migrated.close_to_tray
+                && !migrated.minimize_to_tray
+                && !migrated.ram_saver
+                && !migrated.launch_at_startup
+        );
         assert!(migrated.start_minimized);
         assert_eq!(migrated.bridge_port, DEFAULT_BRIDGE_PORT);
         assert!(migrated.bridge_token.len() >= 32);
@@ -467,5 +477,16 @@ mod tests {
         let kept = custom.migrate();
         assert!(!kept.bug_report_remote_enabled);
         assert_eq!(kept.bug_report_endpoint, "https://custom.example/reports");
+    }
+
+    #[test]
+    fn fresh_defaults_enable_windows_startup_and_tray_options() {
+        let fresh = Settings::default();
+        assert_eq!(fresh.schema_version, CURRENT_SETTINGS_SCHEMA_VERSION);
+        assert!(fresh.launch_at_startup);
+        assert!(fresh.start_minimized);
+        assert!(fresh.close_to_tray);
+        assert!(fresh.minimize_to_tray);
+        assert!(fresh.ram_saver);
     }
 }

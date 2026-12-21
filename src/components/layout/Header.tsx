@@ -7,6 +7,7 @@ import { useTranslation } from "@/lib/i18n";
 import { formatSpeed, parseSpeedToBytesPerSec } from "@/lib/utils";
 import {
   Bug,
+  CircleHelp,
   Download,
   History,
   Loader2,
@@ -46,6 +47,8 @@ export function Header() {
       ? { title: t("header.history"), icon: <History size={15} /> }
       : currentView === "trimmer"
       ? { title: t("header.trimmer"), icon: <Scissors size={15} /> }
+      : currentView === "faq"
+      ? { title: t("header.faq"), icon: <CircleHelp size={15} /> }
       : currentView === "bugreport"
       ? { title: t("header.bugreport"), icon: <Bug size={15} /> }
       : { title: t("header.settings"), icon: <Settings size={15} /> };

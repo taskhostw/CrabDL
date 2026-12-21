@@ -12,6 +12,7 @@ import { QueuePanel } from "@/components/download/QueuePanel";
 import { HistoryView } from "@/components/history/HistoryView";
 import { TrimmerView } from "@/components/trimmer/TrimmerView";
 import { SettingsPanel } from "@/components/settings/SettingsPanel";
+import { FaqView } from "@/components/faq/FaqView";
 import { BugReportView } from "@/components/bugreport/BugReportView";
 import { ClipboardToast } from "@/components/common/ClipboardToast";
 import { BridgePairDialog } from "@/components/common/BridgePairDialog";
@@ -565,6 +566,7 @@ export function MainLayout() {
             {currentView === "history" && <HistoryView />}
             {currentView === "trimmer" && <TrimmerView />}
             {currentView === "settings" && <SettingsPanel />}
+            {currentView === "faq" && <FaqView />}
             {currentView === "bugreport" && <BugReportView />}
           </div>
         </main>

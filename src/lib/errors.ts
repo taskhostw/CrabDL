@@ -72,7 +72,7 @@ export function inferCodeFromText(text: string): string {
   if (/os error 32\b|used by another process|başka bir işlem/.test(t)) return "file_in_use";
   if (/os error [23]\b|no such file|cannot find the (path|file)|bulunamadı/.test(t)) return "file_missing";
   if (
-    /timed out|zaman aşımı|error sending request|dns|connection (reset|refused|aborted)|os error 10054|os error 10060|os error 10061|network is unreachable|unable to connect/.test(
+    /timed out|zaman aşımı|error sending request|dns|connection (reset|refused|aborted)|os error 10054|os error 10060|os error 10061|network is unreachable|unable to connect|güncelleme sunucusuna ulaşılamadı|indirme sunucusu hata döndü|failed to fetch|http 5\d\d|http 404/.test(
       t
     )
   )

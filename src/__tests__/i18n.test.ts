@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { i18n, translate } from "@/lib/i18n";
+import { FAQ_CATEGORIES, FAQ_ITEMS } from "@/lib/faqData";
 
 describe("i18n: Dil Bütünlüğü, Duru Türkçe ve Çeviri Testleri", () => {
   it("en ve tr sözlükleri birebir aynı anahtarlara sahiptir", () => {
@@ -23,10 +24,26 @@ describe("i18n: Dil Bütünlüğü, Duru Türkçe ve Çeviri Testleri", () => {
     }
   });
 
-  it("Türkçe sözlükte uzun tire (em-dash / en-dash) bulunmaz", () => {
+  it("Türkçe sözlük ve SSS içeriğinde uzun tire (em-dash / en-dash) bulunmaz", () => {
     for (const [key, value] of Object.entries(i18n.tr)) {
       expect(value, `em-dash found in tr:${key}`).not.toContain("\u2014");
       expect(value, `en-dash found in tr:${key}`).not.toContain("\u2013");
+    }
+
+    expect(FAQ_CATEGORIES.length).toBeGreaterThanOrEqual(6);
+    expect(FAQ_ITEMS.length).toBeGreaterThanOrEqual(20);
+    for (const cat of FAQ_CATEGORIES) {
+      expect(cat.label.tr.trim().length).toBeGreaterThan(0);
+      expect(cat.label.en.trim().length).toBeGreaterThan(0);
+      expect(cat.label.tr).not.toMatch(/[\u2014\u2013]/);
+    }
+    for (const item of FAQ_ITEMS) {
+      expect(item.question.tr.trim().length, item.id).toBeGreaterThan(5);
+      expect(item.question.en.trim().length, item.id).toBeGreaterThan(5);
+      expect(item.answer.tr.trim().length, item.id).toBeGreaterThan(20);
+      expect(item.answer.en.trim().length, item.id).toBeGreaterThan(20);
+      expect(item.question.tr, item.id).not.toMatch(/[\u2014\u2013]/);
+      expect(item.answer.tr, item.id).not.toMatch(/[\u2014\u2013]/);
     }
   });
 
