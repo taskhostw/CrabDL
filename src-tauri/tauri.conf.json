@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "CrabDL",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "identifier": "com.crabdl.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -37,8 +37,8 @@
     "targets": ["nsis", "msi"],
     "publisher": "CrabDL",
     "homepage": "https://github.com/taskhostw/CrabDL",
-    "copyright": "Copyright (c) 2026 CrabDL",
-    "license": "MIT",
+    "copyright": "Copyright (c) 2026 CrabDL. All rights reserved.",
+    "license": "LicenseRef-CrabDL-Source-Available",
     "licenseFile": "../LICENSE",
     "category": "Utility",
     "shortDescription": "Fast desktop YouTube, YouTube Music and Spotify downloader",
@@ -55,6 +55,7 @@
     ],
     "resources": [
       "../LICENSE",
+      "../LICENSE.tr.md",
       "../THIRD_PARTY_NOTICES.md"
     ],
     "windows": {
@@ -67,10 +68,12 @@
         "headerImage": "icons/nsis-header.bmp",
         "sidebarImage": "icons/nsis-sidebar.bmp",
         "installMode": "both",
-        "languages": ["Turkish", "English"],
+        "languages": ["English", "Turkish"],
         "displayLanguageSelector": false,
         "compression": "lzma",
-        "startMenuFolder": "CrabDL"
+        "startMenuFolder": "CrabDL",
+        "template": "nsis/installer.nsi",
+        "installerHooks": "nsis/hooks.nsh"
       },
       "wix": {
         "bannerPath": "icons/wix-banner.bmp",

@@ -79,7 +79,7 @@ const HEALTH: EngineHealthStatus = {
 };
 
 const DIAGNOSTICS: DiagnosticsInfo = {
-  app_version: "0.3.3",
+  app_version: "0.3.4",
   settings_schema_version: 8,
   os: "windows",
   arch: "x86_64",
@@ -126,7 +126,7 @@ export function installTauriMock(): void {
         case "check_for_updates":
           return {
             available: false,
-            current_version: "0.3.3",
+            current_version: "0.3.4",
             latest_version: null,
             release_notes: null,
             download_url: null,
@@ -152,7 +152,7 @@ export function installTauriMock(): void {
           return {
             report_schema_version: 1,
             generated_at_ms: Date.now(),
-            app_version: "0.3.3",
+            app_version: "0.3.4",
             settings_schema_version: 7,
             os: "windows",
             arch: "x86_64",

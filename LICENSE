@@ -1,25 +1,39 @@
-MIT License
+CrabDL Source-Available License (All Rights Reserved)
 
-Copyright (c) 2026 CrabDL contributors
+Copyright (c) 2026 CrabDL. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This repository makes the CrabDL source code publicly viewable for transparency,
+security verification, and personal inspection. It is NOT open-source software
+under an OSI-approved license.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Permitted Use
+   - You may download, install, and use official CrabDL releases for personal,
+     non-commercial use.
+   - You may read, audit, and compile the source code locally solely for
+     security verification or personal, non-commercial use on your own device.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. Restrictions
+   Without prior written permission from the copyright holder, you may NOT:
+   - Copy, reproduce, modify, repackage, or redistribute the source code or
+     compiled binaries (in whole or in part).
+   - Publish derivative works, rebranded versions, or forks intended for public
+     or commercial distribution (including paid, ad-supported, or bundled
+     installers).
+   - Use the "CrabDL" name, logo, crab mascot artwork, or visual identity in
+     any third-party software, website, or service.
 
-This license covers only the source code of this repository. The bundled
-third-party programs (yt-dlp, FFmpeg) keep their own licenses, listed in
-THIRD_PARTY_NOTICES.md.
+3. Third-Party Components
+   This license applies solely to CrabDL's own source code, design, and assets.
+   Bundled standalone third-party executables (yt-dlp under The Unlicense and
+   FFmpeg under GNU GPL v3) and open-source dependencies remain governed by
+   their respective licenses, as documented in THIRD_PARTY_NOTICES.md.
+
+4. Disclaimer of Warranty and Liability
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY
+   ARISING FROM THE USE OF THE SOFTWARE.
+
+   Users are solely responsible for complying with applicable copyright laws
+   and the terms of service of any third-party platforms they access.

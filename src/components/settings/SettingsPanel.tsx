@@ -1292,7 +1292,7 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
                   {t("settings.about")}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  CrabDL v0.3.3
+                  CrabDL v0.3.4
                 </p>
                 <p className="text-xs text-muted-foreground/75 mt-0.5">
                   Tauri v2, React, Rust Core, yt-dlp, FFmpeg

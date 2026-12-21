@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Windows Setup İndir (v0.3.3)</strong></a>
+  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Windows Setup İndir (v0.3.4)</strong></a>
   &nbsp;&bull;&nbsp;
   <a href="README.md">English</a>
   &nbsp;|&nbsp;
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/crabdl-demo.gif" alt="CrabDL v0.3.3 Etkileşimli Tanıtım" width="900" />
+  <img src="docs/assets/crabdl-demo.webp" alt="CrabDL Etkileşimli Tanıtım" width="900" />
 </p>
 
 **Tauri v2 (Rust)** ve **React + TypeScript** ile geliştirilen CrabDL, SHA-256 doğrulamalı resmi `yt-dlp` ve `FFmpeg` motorlarını gömülü olarak içerir; sıfır bir Windows bilgisayarda ek kurulum gerektirmeden doğrudan çalışır.
@@ -52,10 +52,11 @@
 
 ## Kurulum (Windows x64)
 
-1. [Son Sürüm](https://github.com/taskhostw/CrabDL/releases/latest) sayfasından **`CrabDL_0.3.3_x64-setup.exe`** kurulum dosyasını indirin.
-   - Kurulum sihirbazında **Yalnızca benim için** (yönetici izni gerekmez) veya **Tüm kullanıcılar için (`Program Files`)** seçeneğini tercih edebilirsiniz.
-   - Kurumsal dağıtımlar için **`CrabDL_0.3.3_x64_en-US.msi`** paketi de sunulur.
-2. *(İsteğe bağlı)* **`CrabDL-extension-v0.3.3.zip`** dosyasını sabit bir klasöre çıkarın, tarayıcıda `chrome://extensions` sayfasını açıp **Geliştirici modu** etkinken **Paketlenmemiş öğe yükle** ile seçin.
+1. [Son Sürüm](https://github.com/taskhostw/CrabDL/releases/latest) sayfasından **`CrabDL_0.3.4_x64-setup.exe`** kurulum dosyasını indirin.
+   - Kurulum sihirbazı ve lisans sözleşmesi Windows sistem dilinize göre otomatik olarak Türkçe veya İngilizce açılır.
+   - Kurulum sırasında **Yalnızca benim için** (yönetici izni gerekmez) veya **Tüm kullanıcılar için (`Program Files`)** seçeneğini tercih edebilirsiniz.
+   - Kurumsal dağıtımlar için **`CrabDL_0.3.4_x64_en-US.msi`** paketi de sunulur.
+2. *(İsteğe bağlı)* **`CrabDL-extension-v0.3.4.zip`** dosyasını sabit bir klasöre çıkarın, tarayıcıda `chrome://extensions` sayfasını açıp **Geliştirici modu** etkinken **Paketlenmemiş öğe yükle** ile seçin.
 
 > **Windows SmartScreen Notu:** Tüm kurulum paketleri doğrudan GitHub Actions üzerinde kaynak koddan derlenir ve gömülü `yt-dlp` / `FFmpeg` ikilileri paketleme sırasında resmi SHA-256 özetleriyle doğrulanır. Ticari kod imzalama sertifikası bulunmayan ilk sürümlerde Windows SmartScreen uyarısı görürseniz **Ek bilgi -> Yine de çalıştır** adımıyla kurulumu tamamlayabilir, dosya bütünlüğünü `SHA256SUMS.txt` ile doğrulayabilirsiniz.
 
@@ -136,4 +137,6 @@ npm run tauri build
 
 ## Lisans
 
-Uygulama kaynak kodu [MIT](LICENSE) lisanslıdır. Gömülü `yt-dlp` (Unlicense) ve `FFmpeg` (GPL v3) kendi lisanslarını korur; ayrıntılar için [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasına bakın.
+CrabDL **Kaynak Görünür (Tüm Hakları Saklıdır / Source-Available)** lisansı altındadır. Kaynak kodu güvenlik doğrulaması ve kişisel, ticari olmayan kullanım amacıyla inceleyebilir ve yerel olarak derleyebilirsiniz; yazılı izin olmaksızın kopyalamak, değiştirmek, başka adla yayınlamak veya yeniden dağıtmak yasaktır. Ayrıntılar için [LICENSE.tr.md](LICENSE.tr.md) (Türkçe) ve [LICENSE](LICENSE) (English) dosyalarına bakın.
+
+Ayrı süreçler olarak gömülü gelen `yt-dlp` (The Unlicense) ve `FFmpeg` (GNU GPL v3) ile üçüncü taraf kütüphaneler kendi lisanslarını korur; ayrıntılar için [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasına bakın.

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "CrabDL",
   "short_name": "CrabDL",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "CrabDL tarayıcı eklentisi: YouTube ve Spotify için yüzen kontrol kapsülü, anında 4K/MP3 indirme, çoklu sepet ve canlı kuyruk yönetimi.",
   "icons": {
     "16": "icons/icon16.png",

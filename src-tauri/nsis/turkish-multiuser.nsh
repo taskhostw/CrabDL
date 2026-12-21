@@ -1,0 +1,5 @@
+﻿LangString MULTIUSER_TEXT_INSTALLMODE_TITLE ${LANG_TURKISH} "Kurulum Türünü Seçin"
+LangString MULTIUSER_TEXT_INSTALLMODE_SUBTITLE ${LANG_TURKISH} "$(^NameDA) uygulamasının hangi kullanıcılar için kurulacağını seçin."
+LangString MULTIUSER_INNERTEXT_INSTALLMODE_TOP ${LANG_TURKISH} "$(^NameDA) uygulamasını yalnızca kendiniz için mi yoksa bu bilgisayardaki tüm kullanıcılar için mi (Program Files) kurmak istediğinizi seçin. $(^ClickNext)"
+LangString MULTIUSER_INNERTEXT_INSTALLMODE_ALLUSERS ${LANG_TURKISH} "Bu bilgisayardaki tüm kullanıcılar için kur (Program Files)"
+LangString MULTIUSER_INNERTEXT_INSTALLMODE_CURRENTUSER ${LANG_TURKISH} "Yalnızca benim için kur (önerilen)"

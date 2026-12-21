@@ -1,7 +1,7 @@
 # Third-Party Notices / Üçüncü Taraf Bildirimleri
 
-CrabDL (MIT) uses the components below. Each keeps its own license.
-Uygulama aşağıdaki bileşenleri kullanır; her biri kendi lisansı ile dağıtılır.
+CrabDL (Source-Available, All Rights Reserved) uses the components below. Each keeps its own license.
+CrabDL (Kaynak Görünür, Tüm Hakları Saklıdır) aşağıdaki bileşenleri kullanır; her biri kendi lisansı ile dağıtılır.
 
 ## Bundled executables / Gömülü çalıştırılabilir dosyalar
 

@@ -1,4 +1,4 @@
-# Sistem Mimarisi ve Dosya Sahiplik Haritası (v0.3.3)
+# Sistem Mimarisi ve Dosya Sahiplik Haritası (v0.3.4)
 
 Bu belge, **CrabDL** projesinde hangi bileşenin nereden geldiğini, katmanlar arası veri akışını, tüm Tauri IPC sözleşmelerini ve tarayıcı eklentisi köprü protokolünü tek kaynak olarak belgeler.
 

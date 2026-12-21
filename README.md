@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Download Windows Setup (v0.3.3)</strong></a>
+  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Download Windows Setup (v0.3.4)</strong></a>
   &nbsp;&bull;&nbsp;
   <a href="README.md"><strong>English</strong></a>
   &nbsp;|&nbsp;
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/crabdl-demo.gif" alt="CrabDL v0.3.3 Interactive Walkthrough" width="900" />
+  <img src="docs/assets/crabdl-demo.webp" alt="CrabDL Interactive Walkthrough" width="900" />
 </p>
 
 Built with **Tauri v2 (Rust)** and **React + TypeScript**, CrabDL ships with bundled, SHA-256 verified `yt-dlp` and `FFmpeg` binaries so it works out of the box on a clean Windows PC with zero manual setup.
@@ -52,10 +52,11 @@ Built with **Tauri v2 (Rust)** and **React + TypeScript**, CrabDL ships with bun
 
 ## Installation (Windows x64)
 
-1. Download **`CrabDL_0.3.3_x64-setup.exe`** from the [Latest Release](https://github.com/taskhostw/CrabDL/releases/latest) page.
+1. Download **`CrabDL_0.3.4_x64-setup.exe`** from the [Latest Release](https://github.com/taskhostw/CrabDL/releases/latest) page.
+   - The setup wizard and license agreement automatically match your Windows system language (English or Turkish).
    - During setup, choose either **Only for me** (no administrator prompt required) or **For anyone using this computer (`Program Files`)**.
-   - An enterprise **`CrabDL_0.3.3_x64_en-US.msi`** installer is also provided.
-2. *(Optional)* Download **`CrabDL-extension-v0.3.3.zip`**, extract it to a permanent folder, open `chrome://extensions`, turn on **Developer mode**, and click **Load unpacked**.
+   - An enterprise **`CrabDL_0.3.4_x64_en-US.msi`** installer is also provided.
+2. *(Optional)* Download **`CrabDL-extension-v0.3.4.zip`**, extract it to a permanent folder, open `chrome://extensions`, turn on **Developer mode**, and click **Load unpacked**.
 
 > **Windows SmartScreen Note:** All installers are built directly from source on GitHub Actions, and bundled `yt-dlp` and `FFmpeg` binaries are SHA-256 verified during packaging. Because independent builds are not signed with a commercial certificate yet, Windows SmartScreen may show a warning on early versions. Choose **More info -> Run anyway** and optionally verify your download against `SHA256SUMS.txt`.
 
@@ -136,4 +137,6 @@ npm run tauri build
 
 ## License
 
-Application source code is licensed under the [MIT License](LICENSE). Bundled `yt-dlp` (Unlicense) and `FFmpeg` (GPL v3) remain under their respective licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.
+CrabDL is **Source-Available (All Rights Reserved)**. You may read, audit, and build the source code for security verification or personal, non-commercial use; copying, modifying, rebranding, or redistributing the code or binaries without written permission is prohibited. See [LICENSE](LICENSE) (English) and [LICENSE.tr.md](LICENSE.tr.md) (Türkçe).
+
+Bundled standalone tools (`yt-dlp` under The Unlicense and `FFmpeg` under GNU GPL v3) and third-party libraries remain under their respective licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.

@@ -4,6 +4,15 @@ Bu proje [Semantic Versioning (SemVer)](https://semver.org/) standardını izler
 
 ---
 
+## [0.3.4] - 2026-12-21 (Kaynak Görünür Lisans, TR/EN Yerelleştirilmiş Kurulum Sözleşmesi ve 24 FPS WebP Demo)
+
+### Değiştirilenler ve Eklenenler
+- **Kaynak Görünür (Source-Available) Lisans:** Uygulama lisansı [LICENSE](LICENSE) (İngilizce) ve [LICENSE.tr.md](LICENSE.tr.md) (Türkçe) olarak Tüm Hakları Saklıdır / Source-Available modeline güncellendi; üçüncü taraf gömülü araçların (`yt-dlp`, `FFmpeg`) kendi lisansları [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) içinde korundu.
+- **Sistem Diline Göre TR/EN Kurulum Sihirbazı Sözleşmesi:** NSIS kurulum şablonu (`src-tauri/nsis/installer.nsi`, `hooks.nsh`, UTF-8 BOM `license-en.txt` / `license-tr.txt`, `turkish-multiuser.nsh`) ile Windows diline göre Türkçe/İngilizce lisans sözleşmesi ve Türkçe "Kurulum Türünü Seçin" (Yalnızca benim için / Program Files) sayfası eklendi; varsayılan yedek dil İngilizce olarak ayarlandı.
+- **24 FPS Tam Renkli Animasyonlu WebP Demo:** README içindeki kasan 256 renkli GIF yerine tam renkli, 24 FPS akıcı `docs/assets/crabdl-demo.webp` (1024x608) vitrini eklendi.
+
+---
+
 ## [0.3.3] - 2026-12-21 (Görsel Bloklu Adlandırma, İki Dilli SSS, Canlı Rapor Takibi ve Seçilebilir Kurulum)
 
 ### Eklenenler
