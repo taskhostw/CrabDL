@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Download Windows Setup (v0.3.4)</strong></a>
+  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Download Windows Setup (v0.3.5)</strong></a>
   &nbsp;&bull;&nbsp;
   <a href="README.md"><strong>English</strong></a>
   &nbsp;|&nbsp;
@@ -52,11 +52,11 @@ Built with **Tauri v2 (Rust)** and **React + TypeScript**, CrabDL ships with bun
 
 ## Installation (Windows x64)
 
-1. Download **`CrabDL_0.3.4_x64-setup.exe`** from the [Latest Release](https://github.com/taskhostw/CrabDL/releases/latest) page.
+1. Download **`CrabDL-setup-x64.exe`** (`CrabDL_0.3.5_x64-setup.exe`) from the [Latest Release](https://github.com/taskhostw/CrabDL/releases/latest) page.
    - The setup wizard and license agreement automatically match your Windows system language (English or Turkish).
    - During setup, choose either **Only for me** (no administrator prompt required) or **For anyone using this computer (`Program Files`)**.
-   - An enterprise **`CrabDL_0.3.4_x64_en-US.msi`** installer is also provided.
-2. *(Optional)* Download **`CrabDL-extension-v0.3.4.zip`**, extract it to a permanent folder, open `chrome://extensions`, turn on **Developer mode**, and click **Load unpacked**.
+   - An enterprise **`CrabDL_0.3.5_x64_en-US.msi`** installer is also provided.
+2. *(Browser Extension)* Open **Settings -> Browser & Network -> Open extension folder** inside CrabDL to install the bundled extension directly without downloading a separate ZIP (it also auto-refreshes on future CrabDL updates), or download **`CrabDL-extension-chromium.zip`** / **`CrabDL-extension.zip`** from the [Latest Release](https://github.com/taskhostw/CrabDL/releases/latest).
 
 > **Windows SmartScreen Note:** All installers are built directly from source on GitHub Actions, and bundled `yt-dlp` and `FFmpeg` binaries are SHA-256 verified during packaging. Because independent builds are not signed with a commercial certificate yet, Windows SmartScreen may show a warning on early versions. Choose **More info -> Run anyway** and optionally verify your download against `SHA256SUMS.txt`.
 
@@ -128,6 +128,7 @@ npm run tauri build
 ## Documentation
 
 - [Turkish README (Türkçe)](README.tr.md)
+- [Privacy Policy (EN / TR)](PRIVACY.md)
 - [System Architecture & Ownership Map](docs/ARCHITECTURE.md)
 - [Phases, ADR & Roadmap](docs/PHASES_AND_ROADMAP.md)
 - [Changelog](docs/CHANGELOG.md)

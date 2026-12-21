@@ -2,6 +2,7 @@ pub mod bug_report;
 pub mod cookies;
 pub mod download;
 pub mod engine;
+pub mod extension;
 pub mod history;
 pub mod naming;
 pub mod trimmer;

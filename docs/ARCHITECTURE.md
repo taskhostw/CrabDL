@@ -1,4 +1,4 @@
-# Sistem Mimarisi ve Dosya Sahiplik Haritası (v0.3.4)
+# Sistem Mimarisi ve Dosya Sahiplik Haritası (v0.3.5)
 
 Bu belge, **CrabDL** projesinde hangi bileşenin nereden geldiğini, katmanlar arası veri akışını, tüm Tauri IPC sözleşmelerini ve tarayıcı eklentisi köprü protokolünü tek kaynak olarak belgeler.
 
@@ -100,6 +100,7 @@ flowchart TB
 | `src-tauri/src/commands/settings.rs` | Ayar okuma/atomik yazma, `spawn_blocking` dosya/klasör seçiciler, `open_in_explorer`, `get_diagnostics`, köprü token yenileme | Sistem ve ayarlar |
 | `src-tauri/src/commands/updater.rs` | SemVer manifest kontrolü, yalnızca `https` + zorunlu 64 haneli SHA-256 ile akışlı yama indirme (`validate_update_request`), yazılabilir dizinde `yt-dlp -U` + otomatik yedek indirme | Çift katmanlı güncelleme |
 | `src-tauri/src/commands/engine.rs` | `check_engine_health`, `install_missing_engines`, resmi `yt-dlp`/FFmpeg ZIP çıkarıcı, PE/ELF başlık doğrulaması | Kendi kendini onaran motor |
+| `src-tauri/src/commands/extension.rs` | `get_extension_install_info`, `prepare_and_open_extension_folder`, gömülü MV3 eklentiyi sabit `%LOCALAPPDATA%` klasörüne eşitleme ve sürüm yükselince sessiz yenileme | Yerleşik eklenti kurulumu |
 | `src-tauri/src/commands/bug_report.rs` | Anonim tanılama toplama, E2EE şifreli iletim, yerel rapor takip deposu (`submitted_reports.json`), tekrar/cooldown/kota koruması ve canlı durum senkronu | Hata bildirimi |
 | `src-tauri/src/clipboard/monitor.rs` | Arka plan pano tarayıcısı, URL tekilleştirme | Pano izleme |
 | `src-tauri/src/bridge/mod.rs` | `127.0.0.1` loopback HTTP/1.1 sunucusu, `Content-Length` okuyucu, `X-Bridge-Token` doğrulama, yalnızca eklenti kaynağına CORS, eşleştirme ve çerez uçları | Tarayıcı köprüsü v3 |

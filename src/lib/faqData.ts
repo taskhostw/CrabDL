@@ -229,10 +229,15 @@ export const FAQ_ITEMS: FaqItem[] = [
       en: "How do I install the browser extension on Chrome, Edge, Brave, Opera, or Firefox?",
     },
     answer: {
-      tr: "Sürüm sayfasından CrabDL-extension-vX.Y.Z.zip dosyasını indirip sabit bir klasöre çıkarın. Chromium tabanlı tarayıcılarda (Chrome, Edge, Brave, Opera, Vivaldi) adres çubuğuna chrome://extensions yazın, sağ üstten 'Geliştirici modu'nu açın ve 'Paketlenmemiş öğe yükle' diyerek çıkardığınız klasörü seçin. Firefox'ta about:debugging#/runtime/this-firefox sayfasından 'Geçici Eklenti Yükle' ile klasördeki manifest.json dosyasını seçebilirsiniz.",
-      en: "Download CrabDL-extension-vX.Y.Z.zip from the release page and extract it to a permanent folder. On Chromium browsers (Chrome, Edge, Brave, Opera, Vivaldi), open chrome://extensions, turn on Developer Mode, click 'Load unpacked', and pick the extracted folder. On Firefox, open about:debugging#/runtime/this-firefox, click 'Load Temporary Add-on', and choose manifest.json inside the folder.",
+      tr: "Tarayıcı eklentisi CrabDL kurulum paketinin içinde gömülü gelir. Ayarlar > Tarayıcı ve Ağ sekmesindeki 'Eklenti klasörünü aç' düğmesine tıkladığınızda dosyalar sabit kullanıcı klasörüne otomatik hazırlanıp açılır (CrabDL güncellendikçe bu klasör de otomatik yenilenir). Aynı karttan tarayıcınızın eklenti adresini (ör. chrome://extensions) tek tıkla kopyalayıp yeni sekmede Geliştirici Modu açıkken 'Paketlenmemiş öğe yükle' ile o klasörü seçmeniz yeterlidir. Firefox'ta about:debugging#/runtime/this-firefox sayfasından 'Geçici Eklenti Yükle' ile klasördeki manifest.json dosyasını seçebilirsiniz.",
+      en: "The browser extension is bundled directly inside CrabDL. Open Settings > Browser & Network and click 'Open extension folder' to automatically sync and open the extension in a stable local folder (which auto-refreshes whenever CrabDL updates). Copy your browser's extensions page URL from the same card (such as chrome://extensions), enable Developer Mode, click 'Load unpacked', and select that folder. On Firefox, open about:debugging#/runtime/this-firefox, click 'Load Temporary Add-on', and choose manifest.json inside the folder.",
     },
     tags: ["eklenti", "extension", "chrome", "edge", "brave", "firefox", "kurulum"],
+    action: {
+      kind: "settings_tab",
+      settingsTab: "bridge",
+      label: { tr: "Eklenti kurulumuna git", en: "Open extension installer" },
+    },
   },
   {
     id: "pair-extension",

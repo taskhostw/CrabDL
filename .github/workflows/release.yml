@@ -138,12 +138,18 @@ jobs:
 
           New-Item -ItemType Directory -Force -Path release-assets | Out-Null
 
-          # 1. NSIS (.exe) ve MSI (.msi) kurulum paketlerini kopyala
+          # 1. NSIS (.exe) ve MSI (.msi) kurulum paketlerini kopyala (+ web icin surumsuz sabit ad)
           Get-ChildItem -Path "src-tauri/target/release/bundle" -Recurse -Include *.exe,*.msi | ForEach-Object {
             Copy-Item $_.FullName -Destination "release-assets/" -Force
           }
+          $nsisSetup = Get-ChildItem -Path "release-assets" -Filter "*-setup.exe" | Select-Object -First 1
+          if ($nsisSetup) {
+            Copy-Item $nsisSetup.FullName -Destination "release-assets/CrabDL-setup-x64.exe" -Force
+          }
 
-          # 2. Tarayici eklentisini (Chrome/Edge/Brave/Opera/Firefox MV3) temiz ZIP olarak paketle
+          # 2. Tarayici eklentisini paketle:
+          #    a) Evrensel / Firefox AMO paketi (browser_specific_settings.gecko dahil)
+          #    b) Chrome Web Store / Edge Add-ons paketi (browser_specific_settings temizlenmis)
           $extStage = Join-Path $env:TEMP "crabdl-ext-stage"
           if (Test-Path $extStage) { Remove-Item $extStage -Recurse -Force }
           New-Item -ItemType Directory -Force -Path $extStage | Out-Null
@@ -155,6 +161,19 @@ jobs:
           }
           $extZip = "release-assets/CrabDL-extension-v$version.zip"
           Compress-Archive -Path "$extStage\*" -DestinationPath $extZip -Force
+          Copy-Item $extZip -Destination "release-assets/CrabDL-extension.zip" -Force
+
+          $chrStage = Join-Path $env:TEMP "crabdl-ext-chromium"
+          if (Test-Path $chrStage) { Remove-Item $chrStage -Recurse -Force }
+          Copy-Item -Path $extStage -Destination $chrStage -Recurse -Force
+          $chrManifestPath = Join-Path $chrStage "manifest.json"
+          $chrManifest = Get-Content $chrManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+          $chrManifest.PSObject.Properties.Remove("browser_specific_settings")
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllText($chrManifestPath, ($chrManifest | ConvertTo-Json -Depth 10), $utf8NoBom)
+          $chrZip = "release-assets/CrabDL-extension-chromium-v$version.zip"
+          Compress-Archive -Path "$chrStage\*" -DestinationPath $chrZip -Force
+          Copy-Item $chrZip -Destination "release-assets/CrabDL-extension-chromium.zip" -Force
 
           # 3. SHA-256 dogrulamali version.json manifesti uret (NSIS setup oncelikli)
           $manifestArgs = @{
@@ -208,9 +227,9 @@ jobs:
           ## CrabDL ${TAG}
 
           ### İndirme ve Kurulum (Windows x64)
-          - **Önerilen Kurulum Sihirbazı:** \`CrabDL_${VER}_x64-setup.exe\` (Türkçe/İngilizce arayüz, kurulum sırasında **Yalnızca benim için** veya **Tüm kullanıcılar için / Program Files** seçilebilir, gömülü \`yt-dlp\` ve \`FFmpeg\` ile tek tıkla hazırdır)
+          - **Önerilen Kurulum Sihirbazı:** \`CrabDL_${VER}_x64-setup.exe\` (sabit bağlantı: \`CrabDL-setup-x64.exe\`; Türkçe/İngilizce arayüz ve lisans sözleşmesi, kurulum sırasında **Yalnızca benim için** veya **Tüm kullanıcılar için / Program Files** seçilebilir, gömülü \`yt-dlp\`, \`FFmpeg\` ve tarayıcı eklentisiyle tek tıkla hazırdır)
           - **Kurumsal / MSI Paketi:** \`CrabDL_${VER}_x64_en-US.msi\`
-          - **Tarayıcı Eklentisi (Chrome, Edge, Brave, Opera, Firefox):** \`CrabDL-extension-v${VER}.zip\` dosyasını bir klasöre çıkarın ve \`chrome://extensions\` sayfasında Geliştirici Modu açıkken **Paketlenmemiş öğe yükle** ile seçin.
+          - **Tarayıcı Eklentisi:** Uygulama içinde **Ayarlar > Tarayıcı ve Ağ > Eklenti klasörünü aç** düğmesiyle doğrudan kurabilirsiniz; ayrıca mağaza veya manuel kurulum için \`CrabDL-extension-chromium-v${VER}.zip\` (Chrome/Edge/Brave/Opera) ve \`CrabDL-extension-v${VER}.zip\` (Firefox/Evrensel) paketleri sunulur.
 
           ### Güvenlik ve SmartScreen Notu
           Tüm kurulum dosyaları bu depodaki kaynak koddan doğrudan GitHub Actions üzerinde derlenir; \`yt-dlp\` ve \`FFmpeg\` ikilileri derleme sırasında resmi SHA-256 özetleriyle doğrulanır.

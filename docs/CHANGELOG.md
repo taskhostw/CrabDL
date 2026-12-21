@@ -4,6 +4,19 @@ Bu proje [Semantic Versioning (SemVer)](https://semver.org/) standardını izler
 
 ---
 
+## [0.3.5] - 2026-12-21 (Gömülü Tarayıcı Eklentisi, Uygulama İçi Kurulum, Mağaza Paketleri ve Gizlilik Politikası)
+
+### Eklenenler
+- **Setup İçine Gömülü Eklenti ve Otomatik Yenileme:** `browser-extension` dosyaları Windows kurulum paketine gömüldü; `commands/extension.rs` ile sabit kullanıcı klasörüne (`%LOCALAPPDATA%/com.crabdl.app/extension`) hazırlanır ve sonraki CrabDL sürümlerinde otomatik yenilenir.
+- **Uygulama İçi "Tarayıcı Eklentisini Kur" Paneli:** Ayarlar > Tarayıcı ve Ağ sekmesine tek tıkla **Eklenti klasörünü aç**, tarayıcı eklenti sayfası kopyalama (Chrome, Edge, Brave, Opera, Firefox), 3 adımlı rehber ve yol kopyalama eklendi.
+- **İki Dilli Gizlilik Politikası (`PRIVACY.md`):** Chrome Web Store, Microsoft Edge Add-ons ve Firefox AMO başvuruları için TR/EN gizlilik politikası eklendi.
+- **Çift Mağaza Eklenti ZIP ve Sabit Web İndirme Bağlantıları:** CI yayın hattı artık Chromium mağazası için temiz `CrabDL-extension-chromium.zip`, Firefox/evrensel için `CrabDL-extension.zip` ve sürüm bağımsız sabit `CrabDL-setup-x64.exe` paketlerini de üretir.
+
+### Düzeltilenler
+- **Eklenti Manifest Temizliği:** Kullanılmayan `http://localhost/*` izni `browser-extension/manifest.json` içinden kaldırıldı ve mağaza uyumlu kısa açıklama düzenlendi.
+
+---
+
 ## [0.3.4] - 2026-12-21 (Kaynak Görünür Lisans, TR/EN Yerelleştirilmiş Kurulum Sözleşmesi ve 24 FPS WebP Demo)
 
 ### Değiştirilenler ve Eklenenler

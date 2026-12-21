@@ -79,7 +79,7 @@ const HEALTH: EngineHealthStatus = {
 };
 
 const DIAGNOSTICS: DiagnosticsInfo = {
-  app_version: "0.3.4",
+  app_version: "0.3.5",
   settings_schema_version: 8,
   os: "windows",
   arch: "x86_64",
@@ -126,7 +126,7 @@ export function installTauriMock(): void {
         case "check_for_updates":
           return {
             available: false,
-            current_version: "0.3.4",
+            current_version: "0.3.5",
             latest_version: null,
             release_notes: null,
             download_url: null,
@@ -146,13 +146,21 @@ export function installTauriMock(): void {
           return estimateLocalNamingPreview(args.request as NamingPreviewRequest);
         case "get_cookie_status":
           return { enabled: false, present: false, count: 0, signed_in: false, updated_at: 0 };
+        case "get_extension_install_info":
+        case "prepare_and_open_extension_folder":
+          return {
+            ready: true,
+            folder_path: "C:\\Users\\demo\\AppData\\Local\\com.crabdl.app\\extension",
+            version: "0.3.5",
+            source: "bundled",
+          };
         case "bridge_pair_pending":
           return [];
         case "collect_anonymous_diagnostics":
           return {
             report_schema_version: 1,
             generated_at_ms: Date.now(),
-            app_version: "0.3.4",
+            app_version: "0.3.5",
             settings_schema_version: 7,
             os: "windows",
             arch: "x86_64",

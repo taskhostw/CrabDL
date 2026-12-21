@@ -251,6 +251,13 @@ export interface BridgeStatus {
   token: string;
 }
 
+export interface ExtensionInstallInfo {
+  ready: boolean;
+  folder_path: string;
+  version: string | null;
+  source: "bundled" | "workspace" | "managed" | "missing" | string;
+}
+
 // ========================
 // Kırpma İşlemleri (Trimmer)
 // ========================

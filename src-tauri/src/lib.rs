@@ -77,6 +77,10 @@ pub fn run() {
             // Önceki oturumdan kalmış çerez çalışma kopyalarını sil
             if !app_data.as_os_str().is_empty() {
                 core::cookies::sweep_stale_copies(&app_data);
+                commands::extension::refresh_managed_extension_if_installed(
+                    app.handle(),
+                    &app_data,
+                );
             }
 
             // Sistem tepsisi, Windows ile başlatma ve pencere yaşam döngüsü
@@ -171,6 +175,8 @@ pub fn run() {
             commands::updater::update_yt_dlp,
             commands::engine::check_engine_health,
             commands::engine::install_missing_engines,
+            commands::extension::get_extension_install_info,
+            commands::extension::prepare_and_open_extension_folder,
             commands::bug_report::collect_anonymous_diagnostics,
             commands::bug_report::submit_bug_report,
             commands::bug_report::export_bug_report,

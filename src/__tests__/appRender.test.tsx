@@ -100,6 +100,8 @@ describe("App UI Render Smoke Testleri (Zustand v5 & Tüm Sekmeler)", () => {
     const bridgeHtml = renderToString(
       React.createElement(SettingsPanel, { initialTab: "bridge" })
     );
+    expect(bridgeHtml).toContain("Tarayıcı Eklentisini Kur");
+    expect(bridgeHtml).toContain("Eklenti klasörünü aç");
     expect(bridgeHtml).toContain("Tarayıcı Eklentisi Bağlantısı");
     expect(bridgeHtml).toContain("Ağ ve Hız Sınırı");
     expect(bridgeHtml).toContain('id="rate-limit-slider"');

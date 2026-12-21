@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useAppStore, type SettingsTab } from "@/store/appStore";
 import { useToastStore } from "@/store/toastStore";
+import { open } from "@tauri-apps/plugin-shell";
 import {
   checkEngineHealth,
   checkForUpdates,
   getAutostartEnabled,
   getDiagnostics,
+  getExtensionInstallInfo,
   installMissingEngines,
+  prepareAndOpenExtensionFolder,
   regenerateBridgeToken,
   saveSettings,
   selectOutputDirectory,
@@ -51,6 +54,8 @@ import {
   Film,
   Music,
   Sparkles,
+  Puzzle,
+  ExternalLink,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
@@ -59,7 +64,17 @@ import { reportError } from "@/lib/reportError";
 import { cn } from "@/lib/utils";
 import { NamingSettings } from "./NamingSettings";
 import { CookieStatus } from "./CookieStatus";
-import type { DiagnosticsInfo } from "@/types";
+import type { DiagnosticsInfo, ExtensionInstallInfo } from "@/types";
+
+const EXTENSION_RELEASES_URL = "https://github.com/taskhostw/CrabDL/releases/latest";
+
+const BROWSER_EXT_URLS = [
+  { id: "chrome", label: "Chrome", url: "chrome://extensions" },
+  { id: "edge", label: "Edge", url: "edge://extensions" },
+  { id: "brave", label: "Brave", url: "brave://extensions" },
+  { id: "opera", label: "Opera", url: "opera://extensions" },
+  { id: "firefox", label: "Firefox", url: "about:debugging#/runtime/this-firefox" },
+] as const;
 
 const VIDEO_QUALITY_OPTIONS = [
   { value: "best", labelKey: "format.bestVideo" },
@@ -231,6 +246,14 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
 
   const [copiedToken, setCopiedToken] = useState(false);
   const [copiedPair, setCopiedPair] = useState(false);
+  const [copiedBrowserId, setCopiedBrowserId] = useState<string | null>(null);
+  const [copiedExtPath, setCopiedExtPath] = useState(false);
+  const [extInfo, setExtInfo] = useState<ExtensionInstallInfo | null>(null);
+  const [openingExt, setOpeningExt] = useState(false);
+  const [extFeedback, setExtFeedback] = useState<{
+    tone: "success" | "error";
+    text: string;
+  } | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updatingEngine, setUpdatingEngine] = useState(false);
   const [updateFeedback, setUpdateFeedback] = useState<{
@@ -266,6 +289,9 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
 
   useEffect(() => {
     loadDiagnostics();
+    getExtensionInstallInfo()
+      .then((info) => setExtInfo(info))
+      .catch(() => undefined);
   }, []);
 
   const handleUpdate = async <K extends keyof typeof settings>(
@@ -442,6 +468,56 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
       setSettings(updated);
     } catch (err) {
       reportError("settings.token", err);
+    }
+  };
+
+  const handleOpenExtensionFolder = async () => {
+    setOpeningExt(true);
+    setExtFeedback(null);
+    try {
+      const info = await prepareAndOpenExtensionFolder();
+      setExtInfo(info);
+      setExtFeedback({
+        tone: "success",
+        text: t("settings.ext.openedNotice"),
+      });
+    } catch (err) {
+      reportError("settings.extension", err, { silent: true });
+      setExtFeedback({
+        tone: "error",
+        text: formatError(err, settings.language),
+      });
+    } finally {
+      setOpeningExt(false);
+    }
+  };
+
+  const handleCopyBrowserUrl = async (id: string, url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedBrowserId(id);
+      window.setTimeout(() => setCopiedBrowserId((cur) => (cur === id ? null : cur)), 1800);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCopyExtPath = async () => {
+    if (!extInfo?.folder_path) return;
+    try {
+      await navigator.clipboard.writeText(extInfo.folder_path);
+      setCopiedExtPath(true);
+      window.setTimeout(() => setCopiedExtPath(false), 1800);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleOpenExtensionReleases = async () => {
+    try {
+      await open(EXTENSION_RELEASES_URL);
+    } catch {
+      window.open(EXTENSION_RELEASES_URL, "_blank", "noopener,noreferrer");
     }
   };
 
@@ -849,6 +925,137 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
         {/* 4. TARAYICI VE AĞ */}
         {activeTab === "bridge" && (
           <>
+            {/* Tarayıcı Eklentisini Kur */}
+            <section className="panel p-5 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2.5">
+                    <div className="icon-tile h-8 w-8 rounded-lg">
+                      <Puzzle size={15} />
+                    </div>
+                    <h3 className="text-sm font-semibold text-foreground">
+                      {t("settings.ext.title")}
+                    </h3>
+                    {extInfo?.version && (
+                      <span className="num rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                        v{extInfo.version}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {t("settings.ext.desc")}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleOpenExtensionFolder}
+                    disabled={openingExt}
+                    className="btn-primary px-3.5 py-2 text-xs"
+                  >
+                    {openingExt ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <FolderOpen size={13} />
+                    )}
+                    {t("settings.ext.openFolder")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenExtensionReleases}
+                    className="btn-secondary py-2 px-3 text-xs"
+                  >
+                    <ExternalLink size={12} />
+                    {t("settings.ext.downloadWeb")}
+                  </button>
+                </div>
+              </div>
+
+              {/* Tarayıcı Eklenti Sayfası Hızlı Kopyalama */}
+              <div className="panel-inset p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-foreground">
+                    {t("settings.ext.copyBrowserUrl")}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {BROWSER_EXT_URLS.map((b) => {
+                      const isCopied = copiedBrowserId === b.id;
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => handleCopyBrowserUrl(b.id, b.url)}
+                          title={b.url}
+                          className={cn(
+                            "pill-chip inline-flex items-center gap-1.5 py-1 px-2.5 text-[11px]",
+                            isCopied && "pill-chip-active"
+                          )}
+                        >
+                          {isCopied ? <Check size={11} /> : <Copy size={11} />}
+                          {isCopied ? t("settings.bridge.copied") : b.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3 pt-1">
+                  {[1, 2, 3].map((step) => (
+                    <li
+                      key={step}
+                      className="flex items-start gap-2 rounded-lg border border-border/70 bg-background/60 px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground"
+                    >
+                      <span className="num flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-[10px] font-bold text-primary">
+                        {step}
+                      </span>
+                      <span>{t(`settings.ext.step${step}`)}</span>
+                    </li>
+                  ))}
+                </ol>
+
+                {extInfo?.folder_path && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-mono text-[11px] text-muted-foreground">
+                        {extInfo.folder_path}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground/80 mt-0.5">
+                        {t("settings.ext.autoSyncNote")}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyExtPath}
+                      className="btn-secondary py-1 text-[11px] shrink-0"
+                    >
+                      {copiedExtPath ? <Check size={11} /> : <Copy size={11} />}
+                      {copiedExtPath ? t("settings.bridge.copied") : t("settings.ext.copyPath")}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {extFeedback && (
+                <div
+                  role={extFeedback.tone === "error" ? "alert" : "status"}
+                  className={cn(
+                    "flex items-start gap-2 rounded-xl border px-3.5 py-2 text-xs",
+                    extFeedback.tone === "error"
+                      ? "border-destructive/35 bg-destructive/10 text-destructive"
+                      : "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                  )}
+                >
+                  {extFeedback.tone === "error" ? (
+                    <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                  ) : (
+                    <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
+                  )}
+                  <span>{extFeedback.text}</span>
+                </div>
+              )}
+            </section>
+
             <section className="panel p-5 space-y-3">
               <div className="flex items-center gap-2.5">
                 <div className="icon-tile h-8 w-8 rounded-lg">
@@ -1292,7 +1499,7 @@ export function SettingsPanel({ initialTab }: SettingsPanelProps) {
                   {t("settings.about")}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  CrabDL v0.3.4
+                  CrabDL v0.3.5
                 </p>
                 <p className="text-xs text-muted-foreground/75 mt-0.5">
                   Tauri v2, React, Rust Core, yt-dlp, FFmpeg

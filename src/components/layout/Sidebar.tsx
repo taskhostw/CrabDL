@@ -122,7 +122,7 @@ export function Sidebar() {
             <div className="mt-0.5 flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               <span className="num text-[11px] text-muted-foreground">
-                v0.3.4
+                v0.3.5
               </span>
             </div>
           </div>

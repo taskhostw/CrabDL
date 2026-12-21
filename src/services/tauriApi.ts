@@ -14,6 +14,7 @@ import type {
   DownloadRequest,
   EngineHealthStatus,
   EngineUpdateResult,
+  ExtensionInstallInfo,
   HistoryEntry,
   MediaProbeInfo,
   NamingPreview,
@@ -253,6 +254,14 @@ export async function getCookieStatus(): Promise<CookieInfo> {
 
 export async function clearBrowserCookies(): Promise<CookieInfo> {
   return invoke<CookieInfo>("clear_browser_cookies");
+}
+
+export async function getExtensionInstallInfo(): Promise<ExtensionInstallInfo> {
+  return invoke<ExtensionInstallInfo>("get_extension_install_info");
+}
+
+export async function prepareAndOpenExtensionFolder(): Promise<ExtensionInstallInfo> {
+  return invoke<ExtensionInstallInfo>("prepare_and_open_extension_folder");
 }
 
 // ========================

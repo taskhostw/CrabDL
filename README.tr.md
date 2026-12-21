@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Windows Setup İndir (v0.3.4)</strong></a>
+  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Windows Setup İndir (v0.3.5)</strong></a>
   &nbsp;&bull;&nbsp;
   <a href="README.md">English</a>
   &nbsp;|&nbsp;
@@ -52,11 +52,11 @@
 
 ## Kurulum (Windows x64)
 
-1. [Son Sürüm](https://github.com/taskhostw/CrabDL/releases/latest) sayfasından **`CrabDL_0.3.4_x64-setup.exe`** kurulum dosyasını indirin.
+1. [Son Sürüm](https://github.com/taskhostw/CrabDL/releases/latest) sayfasından **`CrabDL-setup-x64.exe`** (`CrabDL_0.3.5_x64-setup.exe`) kurulum dosyasını indirin.
    - Kurulum sihirbazı ve lisans sözleşmesi Windows sistem dilinize göre otomatik olarak Türkçe veya İngilizce açılır.
    - Kurulum sırasında **Yalnızca benim için** (yönetici izni gerekmez) veya **Tüm kullanıcılar için (`Program Files`)** seçeneğini tercih edebilirsiniz.
-   - Kurumsal dağıtımlar için **`CrabDL_0.3.4_x64_en-US.msi`** paketi de sunulur.
-2. *(İsteğe bağlı)* **`CrabDL-extension-v0.3.4.zip`** dosyasını sabit bir klasöre çıkarın, tarayıcıda `chrome://extensions` sayfasını açıp **Geliştirici modu** etkinken **Paketlenmemiş öğe yükle** ile seçin.
+   - Kurumsal dağıtımlar için **`CrabDL_0.3.5_x64_en-US.msi`** paketi de sunulur.
+2. *(Tarayıcı Eklentisi)* Eklenti dosyaları kurulumun içinde hazır gelir: CrabDL içinde **Ayarlar > Tarayıcı ve Ağ > Eklenti klasörünü aç** düğmesiyle ZIP indirmeden doğrudan yükleyebilirsiniz (yeni CrabDL sürümlerinde otomatik güncellenir). İsterseniz [Son Sürüm](https://github.com/taskhostw/CrabDL/releases/latest) sayfasından **`CrabDL-extension-chromium.zip`** (Chrome/Edge/Brave/Opera) veya **`CrabDL-extension.zip`** (Firefox/Evrensel) paketini de indirebilirsiniz.
 
 > **Windows SmartScreen Notu:** Tüm kurulum paketleri doğrudan GitHub Actions üzerinde kaynak koddan derlenir ve gömülü `yt-dlp` / `FFmpeg` ikilileri paketleme sırasında resmi SHA-256 özetleriyle doğrulanır. Ticari kod imzalama sertifikası bulunmayan ilk sürümlerde Windows SmartScreen uyarısı görürseniz **Ek bilgi -> Yine de çalıştır** adımıyla kurulumu tamamlayabilir, dosya bütünlüğünü `SHA256SUMS.txt` ile doğrulayabilirsiniz.
 
@@ -128,6 +128,7 @@ npm run tauri build
 ## Belgeler
 
 - [English README](README.md)
+- [Gizlilik Politikası (TR / EN)](PRIVACY.md)
 - [Sistem Mimarisi ve Dosya Sahiplik Haritası](docs/ARCHITECTURE.md)
 - [Faz İlerleme Mimarisi, ADR ve Yol Haritası](docs/PHASES_AND_ROADMAP.md)
 - [Değişiklik Günlüğü (Changelog)](docs/CHANGELOG.md)
