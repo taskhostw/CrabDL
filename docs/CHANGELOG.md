@@ -4,6 +4,26 @@ Bu proje [Semantic Versioning (SemVer)](https://semver.org/) standardını izler
 
 ---
 
+## [0.3.3] - 2026-12-21 (Görsel Bloklu Adlandırma, İki Dilli SSS, Canlı Rapor Takibi ve Seçilebilir Kurulum)
+
+### Eklenenler
+- **Görsel Blok Tabanlı Dosya Adlandırma ve Anlık Önizleme:** Ayarlar > Adlandırma sekmesi kod yazmadan blok ekleme/sıralama/kaldırma, klasör gruplaması, ayraç seçimi, Müzik/Video örnek geçişli canlı önizleme ve açılır gelişmiş şablon kodu ile yenilendi (`src/lib/naming.ts`, `src/components/settings/NamingSettings.tsx`).
+- **İki Dilli Sıkça Sorulan Sorular (SSS) Merkezi:** 6 kategori ve 24 maddeden oluşan, Türkçe duyarlı canlı arama ve doğrudan ayar/ekran kısayollarına sahip TR/EN SSS ekranı eklendi (`src/lib/faqData.ts`, `src/components/faq/FaqView.tsx`).
+- **Canlı Rapor Takibi, Spam Koruması ve Geliştirici Cevabı:** Özel rapor deposu (`CrabDL-reports`) bağlantısı, 24 saatlik tekrar koruması, 10 dakikalık bekleme süresi, cihaz bazlı şifreli durum senkronu (`/v1/reports/status`) ve Telegram üzerinden geliştirici cevabı ekleme akışı tamamlandı.
+- **Küçültünce Tepsiye Gönderme ve Windows Başlangıç (Şema v8):** `minimize_to_tray` ayarı ve pencere küçültme olayı eklendi; yeni kurulumlarda Windows ile tepside başlama ve tepsiye küçültme varsayılan olarak açık gelir.
+- **Hız Sınırı Kaydırıcısı ve Seçilebilir NSIS Kurulumu:** Ağ hız sınırı kaydırıcıya dönüştürüldü (`Sınırsız` ile `100 MB/sn`); NSIS kurulum sihirbazı `installMode: "both"` ile hem kullanıcı bazlı hem `Program Files` (tüm kullanıcılar) seçeneği sunar.
+- **İngilizce Varsayılan README, Türkçe README ve Canlı Demo GIF:** Kök `README.md` İngilizce varsayılan ve animasyonlu arayüz demosu (`docs/assets/crabdl-demo.gif`) ile yenilendi, yanına `README.tr.md` eklendi.
+
+### Düzeltilenler ve İyileştirilenler
+- **Yönetilen `yt-dlp` Güncelleme Çıktısı:** Ham İngilizce `yt-dlp -U` satırları yerine yapılandırılmış durum kodları (`updated`, `up_to_date`, `installed`) ve `i18n` uyumlu Türkçe/İngilizce başarı/hata bildirimleri gösterilir.
+- **Başlık Standardı ve Duru Türkçe:** Tüm kapsayıcı başlıkları Başlık Düzenine alındı, "Yeniden oluşturma adımları" ifadesi "Sorunun Oluşma Adımları (İsteğe Bağlı)" olarak düzeltildi, Sistem Tanılaması altına gizlilik şeffaflık bildirimi eklendi ve manuel webhook/repo girişleri kaldırıldı.
+- **Hata Bildirimi Öncelik Renkleri:** Düşük (yeşil), Orta (kehribar), Yüksek (turuncu) ve Kritik (kırmızı) öncelik renkleri ile açıklayıcı ipuçları eklendi.
+
+### Testler
+- Cargo Test (103 Rust testi) ve Vitest (81 Frontend/Worker testi), 0 TypeScript hatası.
+
+---
+
 ## [0.3.2] - 2026-12-21 (Şifreli Hata Raporu Altyapısı, Duyarlı Arayüz ve Eklenti İyileştirmeleri)
 
 ### Eklenenler

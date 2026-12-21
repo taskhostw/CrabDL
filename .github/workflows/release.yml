@@ -208,7 +208,7 @@ jobs:
           ## CrabDL ${TAG}
 
           ### İndirme ve Kurulum (Windows x64)
-          - **Önerilen Kurulum Sihirbazı:** \`CrabDL_${VER}_x64-setup.exe\` (Türkçe/İngilizce arayüz, yönetici izni gerektirmez, gömülü \`yt-dlp\` ve \`FFmpeg\` ile tek tıkla hazırdır)
+          - **Önerilen Kurulum Sihirbazı:** \`CrabDL_${VER}_x64-setup.exe\` (Türkçe/İngilizce arayüz, kurulum sırasında **Yalnızca benim için** veya **Tüm kullanıcılar için / Program Files** seçilebilir, gömülü \`yt-dlp\` ve \`FFmpeg\` ile tek tıkla hazırdır)
           - **Kurumsal / MSI Paketi:** \`CrabDL_${VER}_x64_en-US.msi\`
           - **Tarayıcı Eklentisi (Chrome, Edge, Brave, Opera, Firefox):** \`CrabDL-extension-v${VER}.zip\` dosyasını bir klasöre çıkarın ve \`chrome://extensions\` sayfasında Geliştirici Modu açıkken **Paketlenmemiş öğe yükle** ile seçin.
 

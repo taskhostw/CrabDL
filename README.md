@@ -2,103 +2,138 @@
   <img src="docs/assets/crabdl-mascot.png" alt="CrabDL" width="128" />
 </p>
 
-<h1 align="center">CrabDL (v0.3.2)</h1>
+<h1 align="center">CrabDL</h1>
 
 <p align="center">
-  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Windows Setup İndir (v0.3.2)</strong></a>
+  <strong>Fast, zero-dependency desktop downloader and media trimmer for YouTube, YouTube Music, and Spotify</strong>
 </p>
 
-YouTube ve Spotify tekil medya, albüm ve oynatma listelerini yüksek hızda indirebilen; gömülü `yt-dlp` ve `FFmpeg` motorlarıyla sıfır bağımlılıklı, MV3 tarayıcı eklentili, CI/CD destekli modern Tauri v2 (Rust) masaüstü uygulaması.
+<p align="center">
+  <a href="https://github.com/taskhostw/CrabDL/releases/latest"><strong>Download Windows Setup (v0.3.3)</strong></a>
+  &nbsp;&bull;&nbsp;
+  <a href="README.md"><strong>English</strong></a>
+  &nbsp;|&nbsp;
+  <a href="README.tr.md">Türkçe</a>
+</p>
 
-## Ekran Görüntüleri
+<p align="center">
+  <img src="docs/assets/crabdl-demo.gif" alt="CrabDL v0.3.3 Interactive Walkthrough" width="900" />
+</p>
 
-![CrabDL İndirici - Karanlık Tema](docs/screenshots/downloader-dark.png)
+Built with **Tauri v2 (Rust)** and **React + TypeScript**, CrabDL ships with bundled, SHA-256 verified `yt-dlp` and `FFmpeg` binaries so it works out of the box on a clean Windows PC with zero manual setup.
 
-| Açılış Yükleme Ekranı | Aydınlık Tema | Ayarlar | Hata Bildirimi |
-| :---: | :---: | :---: | :---: |
-| ![CrabDL Açılış Ekranı](docs/screenshots/splash.png) | ![CrabDL Aydınlık Tema](docs/screenshots/downloader-light.png) | ![CrabDL Ayarlar](docs/screenshots/settings.png) | ![CrabDL Hata Bildirimi](docs/screenshots/bug-report.png) |
+---
 
-## Özellikler
+## Screenshots
 
-- **YouTube ve Spotify:** Tekil video, Shorts, YouTube Music, oynatma listesi ve Spotify parça, albüm, herkese açık oynatma listesi desteği (API anahtarı gerektirmez).
-- **Biçim ve Kalite:** MP4, MKV, WebM (360p ile 8K arası) ve MP3, M4A, WAV (128K ile 320K / VBR), gömülü altyazı, üst veri ve kapak görseli.
-- **Paralel Kuyruk Yönetimi:** 1 ile 10 arası eşzamanlı görev, gerçek Duraklat/Devam Ettir (`--continue`), İptal + `.part` temizliği, Hatalıları Dene, hız sınırı, proxy desteği ve canlı toplam hız özeti.
-- **Kalıcı İndirme Geçmişi:** Oturumlar arası `history.json`, arama ve filtreleme, diskte dosya varlık denetimi, tek tıkla tekrar indir veya kırpıcıda aç.
-- **SponsorBlock:** Sponsor, reklam ve tanıtım bölümlerini otomatik atlama.
-- **Canlı Önizlemeli Medya Kırpıcı:** Yerleşik oynatıcı ile anlık Başlangıç/Bitiş seçimi, kayıpsız kopyalama, biçim dönüşümü ve GIF dışa aktarma.
-- **Esnek Dosya Adlandırma:** `{index} - {artist} - {track}` veya `{playlist}/{index} - {title}` gibi şablonlar, 16 alan, biçimler, 10 hazır şablon, canlı önizleme, çakışma ve yol uzunluğu koruması.
-- **429 Dayanıklı Altyazı:** Altyazı sunucusu sınır koyunca indirme düşmez, kademeli olarak yalnızca elle yüklenmiş altyazıya ve gerekirse altyazısız indirmeye geçer.
-- **MV3 Tarayıcı Eklentisi ve Loopback Köprü v2:** Chrome, Edge, Brave, Opera, Vivaldi ve Firefox için Shadow DOM izoleli minimal yüzen dock, küçük resim üzerinde sepete ekleme, çoklu sayfa indirme sepeti, canlı kuyruk kontrolü, sağ tık menüsü ve 1-tık eşleştirme.
-- **Hata Bildirimi ve Anonim Sistem Tanılaması:** Kişisel verileri (kullanıcı adı, dosya yolu, proxy şifresi, köprü anahtarı) otomatik maskeleyen şeffaf hata/öneri bildirim ekranı.
-- **Çift Katmanlı Güncelleme ve CI/CD:** Açılışta sessiz `yt-dlp -U`, uygulama içi SHA-256 doğrulamalı yama indirici, GitHub Actions CI/CD hattı.
-- **Tema ve Duru Türkçe:** Kobalt/Grafit karanlık ve aydınlık masaüstü teması, tam TR/EN dil desteği.
+| Downloader (Dark) | Downloader (Light) | Visual File Naming |
+| :---: | :---: | :---: |
+| ![CrabDL Downloader Dark](docs/screenshots/downloader-dark.png) | ![CrabDL Downloader Light](docs/screenshots/downloader-light.png) | ![CrabDL Visual File Naming](docs/screenshots/naming.png) |
 
-## Teknoloji Yığını
+| Settings & Speed Slider | Encrypted Bug Report | Searchable FAQ |
+| :---: | :---: | :---: |
+| ![CrabDL Settings](docs/screenshots/settings.png) | ![CrabDL Bug Report](docs/screenshots/bug-report.png) | ![CrabDL FAQ](docs/screenshots/faq.png) |
 
-| Katman | Teknoloji |
+---
+
+## Highlights
+
+- **YouTube, YouTube Music & Spotify:** Download single videos, Shorts, playlists, albums, and tracks without any Spotify API key. Two-pass smart audio matching prefers official `- Topic` uploads and accurate durations, embedding metadata and cover art automatically.
+- **High-Resolution Video & Audio Formats:** MP4, MKV, and WebM up to 4K/8K, plus MP3, M4A, and lossless WAV (128K to 320K / VBR) with optional subtitles and SponsorBlock segment removal.
+- **Parallel Queue & Full Control:** Run 1 to 10 concurrent transfers with real Pause/Resume (`--continue`), Cancel with automatic `.part` cleanup, Retry Failed, HTTP/SOCKS5 proxy, and a step-based speed limit slider (`Unlimited` to `100 MB/s`).
+- **Visual Block-Based File Naming:** Combine friendly visual blocks (`Artist`, `Track`, `Track No`, `Quality`, `Date`, etc.) with folder grouping, separators, one-click presets, an always-visible live preview, and an optional advanced template code editor.
+- **Built-In Media Trimmer:** Preview downloaded files directly inside CrabDL, set IN/OUT markers, perform instant lossless stream cuts (`copy`), convert formats, or export sharp palette-optimized GIFs.
+- **Companion MV3 Browser Extension:** Works on Chrome, Edge, Brave, Opera, Vivaldi, and Firefox. Includes a draggable Shadow DOM floating dock, thumbnail `+` buttons, multi-page Basket batch downloads, right-click actions, one-click 6-digit pairing (no token copying), and local-only YouTube cookie sync for private/age-restricted videos.
+- **Windows Startup, System Tray & RAM Saver:** Optional start with Windows, minimize to tray, close to tray, and idle WebView2 RAM saver (~150 to 300 MB freed while background downloads and the extension bridge stay active).
+- **Two-Layer Self-Updating Engine:** `yt-dlp` updates silently on startup in a writable `%LOCALAPPDATA%` directory (no admin prompt required), while app updates verify 64-hex SHA-256 checksums strictly over HTTPS.
+- **End-to-End Encrypted Feedback & Bilingual FAQ:** Submit bug reports or suggestions with optional PII-scrubbed diagnostics over ECDH P-256 + AES-256-GCM, track live status and developer replies inside the app, and browse a 24-topic searchable EN/TR FAQ.
+
+---
+
+## Installation (Windows x64)
+
+1. Download **`CrabDL_0.3.3_x64-setup.exe`** from the [Latest Release](https://github.com/taskhostw/CrabDL/releases/latest) page.
+   - During setup, choose either **Only for me** (no administrator prompt required) or **For anyone using this computer (`Program Files`)**.
+   - An enterprise **`CrabDL_0.3.3_x64_en-US.msi`** installer is also provided.
+2. *(Optional)* Download **`CrabDL-extension-v0.3.3.zip`**, extract it to a permanent folder, open `chrome://extensions`, turn on **Developer mode**, and click **Load unpacked**.
+
+> **Windows SmartScreen Note:** All installers are built directly from source on GitHub Actions, and bundled `yt-dlp` and `FFmpeg` binaries are SHA-256 verified during packaging. Because independent builds are not signed with a commercial certificate yet, Windows SmartScreen may show a warning on early versions. Choose **More info -> Run anyway** and optionally verify your download against `SHA256SUMS.txt`.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
 |---|---|
-| Masaüstü ve Çekirdek | Tauri v2 (Rust, Tokio, Reqwest Rustls WebPKI, ECDH P-256 / AES-256-GCM, SHA-256) |
-| Arayüz | React 18, TypeScript, Tailwind CSS, Zustand |
-| Medya Motorları | Gömülü `yt-dlp` ve `FFmpeg` (`externalBin`, `CREATE_NO_WINDOW`) |
-| Tarayıcı Eklentisi | Manifest V3 (Shadow DOM, Service Worker vekili, Loopback `127.0.0.1`) |
-| Testler | Cargo Test (99 Rust testi) ve Vitest (76 Frontend testi) |
+| Desktop & Core | Tauri v2, Rust, Tokio, Reqwest (`rustls-tls-webpki-roots`), ECDH P-256 + AES-256-GCM, SHA-256 |
+| Frontend | React 18, TypeScript, Tailwind CSS, Zustand |
+| Media Engines | Bundled `yt-dlp` & `FFmpeg` (`externalBin`, `CREATE_NO_WINDOW`) |
+| Browser Extension | Manifest V3 (Shadow DOM, Service Worker proxy, `127.0.0.1` loopback bridge) |
+| Automated Tests | 103 Rust unit tests (`cargo test`) + 81 Frontend & Worker tests (`vitest`) |
 
-## Geliştirme ve Doğrulama
+---
 
-### Gereksinimler
+## Development & Verification
+
+### Prerequisites
 - [Node.js](https://nodejs.org/) (v18+)
 - [Rust](https://rustup.rs/) (stable)
 
-### Komutlar
+### Commands
 
 ```powershell
-# Bağımlılıkları yükle
+# Install dependencies
 npm install
 
-# Geliştirme modunda çalıştır
+# Run desktop app in development mode
 npm run tauri dev
 
-# Tüm otomatik testler, tip kontrolü ve 4'lü sürüm tutarlılığı doğrulaması
+# Run full verification gate (TypeScript, Vitest, Vite build, Cargo test, 4-way version check)
 powershell -ExecutionPolicy Bypass -File scripts/release-check.ps1
 
-# Üretim paketi oluştur
+# Build Windows release packages (NSIS + MSI)
 npm run tauri build
 ```
 
-## Proje Yapısı
+---
+
+## Project Structure
 
 ```text
-├── src/                        # React + TypeScript arayüzü
-│   ├── __tests__/              # Vitest otomatik testleri
-│   ├── components/             # download, history, trimmer, settings, bugreport, layout, common
-│   ├── hooks/                  # React kancaları
-│   ├── store/                  # Zustand durum yönetimi
-│   ├── services/               # Tauri IPC sarıcıları ve event bus
-│   ├── lib/                    # Duru TR/EN i18n ve yardımcılar
-│   └── types/                  # Merkezi TypeScript modelleri
-├── src-tauri/                  # Rust native çekirdek
-│   ├── binaries/               # Gömülü yt-dlp ve ffmpeg (externalBin, gitignored)
+├── src/                        # React + TypeScript desktop UI
+│   ├── __tests__/              # Vitest unit, UI render, i18n, and worker tests
+│   ├── components/             # download, history, trimmer, settings, faq, bugreport, layout, common
+│   ├── hooks/                  # Workflow hooks
+│   ├── store/                  # Zustand state stores
+│   ├── services/               # Typed Tauri IPC wrappers and event bus
+│   ├── lib/                    # Bilingual EN/TR i18n, FAQ dataset, visual naming helpers
+│   └── types/                  # Shared TypeScript models
+├── src-tauri/                  # Native Rust core
+│   ├── binaries/               # Bundled yt-dlp & ffmpeg (fetched in CI, gitignored)
 │   └── src/
-│       ├── core/               # binaries, ytdlp, spotify, sanitizer, diagnostics, report_crypto
-│       ├── commands/           # download, engine, history, trimmer, settings, updater, bug_report
-│       ├── clipboard/          # Arka plan pano izleyicisi
-│       └── bridge/             # Loopback Köprü v3 (127.0.0.1)
-├── browser-extension/          # Chrome / Edge / Brave / Firefox MV3 eklentisi
-├── backend/report-worker/      # Şifreli hata raporu toplayıcı ve yönetim botu
-├── docs/                       # Mimari, faz planı, sürüm günlüğü ve ekran görüntüleri
-├── updates/                    # Yama manifest şablonu (version.example.json)
+│       ├── core/               # binaries, ytdlp, spotify, naming, sanitizer, cookies, diagnostics, report_crypto
+│       ├── commands/           # download, engine, naming, history, trimmer, settings, updater, bug_report
+│       ├── clipboard/          # Background clipboard URL watcher
+│       └── bridge/             # Local loopback bridge (127.0.0.1) & 6-digit pairing
+├── browser-extension/          # Chrome / Edge / Brave / Opera / Firefox MV3 extension
+├── backend/report-worker/      # Encrypted report collector, D1 storage, GitHub Issues & Telegram bot
+├── docs/                       # Architecture map, roadmap, changelog, and screenshots
 ├── scripts/                    # release-check, bump-version, generate-manifest
-└── .github/workflows/          # CI kalite kapısı ve Release/Patch hattı
+└── .github/workflows/          # CI quality gate and Release/Patch pipeline
 ```
 
-## Belgeler ve Kayıtlar
+---
 
-- [Sistem Mimarisi ve Dosya Sahiplik Haritası](docs/ARCHITECTURE.md)
-- [Faz İlerleme Mimarisi, ADR ve Yol Haritası](docs/PHASES_AND_ROADMAP.md)
-- [Değişiklik Günlüğü (Changelog)](docs/CHANGELOG.md)
-- [Geliştirme ve QA Raporu](docs/DEVELOPMENT_REPORT.md)
-- [Tarayıcı Eklentisi Kurulum Rehberi](browser-extension/README.md)
+## Documentation
 
-## Lisans
+- [Turkish README (Türkçe)](README.tr.md)
+- [System Architecture & Ownership Map](docs/ARCHITECTURE.md)
+- [Phases, ADR & Roadmap](docs/PHASES_AND_ROADMAP.md)
+- [Changelog](docs/CHANGELOG.md)
+- [Browser Extension Setup Guide](browser-extension/README.md)
 
-Uygulama kodu [MIT](LICENSE) lisanslıdır. Gömülü `yt-dlp` (Unlicense) ve `FFmpeg` (GPL v3) kendi lisanslarını korur; ayrıntılar için [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasına bakın.
+---
+
+## License
+
+Application source code is licensed under the [MIT License](LICENSE). Bundled `yt-dlp` (Unlicense) and `FFmpeg` (GPL v3) remain under their respective licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.

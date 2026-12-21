@@ -1,6 +1,6 @@
 [package]
 name = "crabdl"
-version = "0.3.2"
+version = "0.3.3"
 description = "CrabDL - Desktop YouTube and Spotify media downloader"
 authors = ["CrabDL contributors"]
 license = "MIT"

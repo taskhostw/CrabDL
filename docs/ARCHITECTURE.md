@@ -1,4 +1,4 @@
-# Sistem Mimarisi ve Dosya Sahiplik Haritası (v0.3.2)
+# Sistem Mimarisi ve Dosya Sahiplik Haritası (v0.3.3)
 
 Bu belge, **CrabDL** projesinde hangi bileşenin nereden geldiğini, katmanlar arası veri akışını, tüm Tauri IPC sözleşmelerini ve tarayıcı eklentisi köprü protokolünü tek kaynak olarak belgeler.
 
@@ -78,7 +78,7 @@ flowchart TB
 | `src/components/bugreport/` | `BugReportView.tsx` (öncelik renkli hata/öneri formu, şeffaf anonim tanılama önizlemesi, gönderilen raporlarım ve canlı durum/cevap takibi) | Hata Bildir sekmesi |
 | `src/components/faq/`, `src/lib/faqData.ts` | `FaqView.tsx` (canlı aramalı, 6 kategorili, 24 maddelik iki dilli TR/EN Sıkça Sorulan Sorular merkezi ve ayar kısayolları) | SSS sekmesi |
 | `src/components/common/` | `BrandIcons.tsx`, `SplashScreen.tsx`, `ClipboardToast.tsx`, `UpdateBanner.tsx`, `EngineHealthBanner.tsx`, `BridgePairDialog.tsx`, `Toaster.tsx`, `ErrorBoundary.tsx` | Açılış yükleme ekranı, bildirimler, ikonlar ve koruma |
-| `src/__tests__/` | Vitest birim ve regresyon testleri (7 dosya, 49 test) | `npm test` |
+| `src/__tests__/` | Vitest birim ve regresyon testleri (10 dosya, 81 test) | `npm test` |
 
 ### 2.2. Masaüstü Rust Çekirdeği (`src-tauri/src/`)
 | Yol | Sorumluluk | Not |
